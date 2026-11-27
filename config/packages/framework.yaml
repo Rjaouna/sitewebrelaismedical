@@ -2,6 +2,9 @@ framework:
     default_locale: fr
     http_method_override: false
     handle_all_throwables: true
+    session:
+        cookie_secure: auto
+        cookie_samesite: lax
     asset_mapper:
         paths: ['assets/']
         missing_import_mode: strict

@@ -27,6 +27,14 @@ python scripts/import-wordpress.py 'C:/Users/wedigitall/Downloads/jaouna_relaism
 php bin/console asset-map:compile
 ```
 
+## Espace B2B et administration
+
+- Ouvrir `/admin/`. Pour la première installation locale, le formulaire utilise le code du fichier `var/installation-admin.txt` s’il a été généré. Une fois le premier compte créé, le site retire le fichier et désactive ce formulaire.
+- On peut aussi créer un administrateur avec la commande interactive `php bin/console app:admin:create`. Le mot de passe est saisi de façon masquée. Aucun compte ni mot de passe par défaut n’est livré.
+- Le back-office gère les articles, les publications, les comptes clients, les demandes de devis, les médias et les contenus éditables. Les modifications s’enregistrent par AJAX.
+- Le catalogue importé sert de base. Les modifications persistent dans SQLite et suivent les URL existantes. Les visiteurs voient les fiches sans tarif. Pour un client connecté, le prix HT correspond au coût de base HT multiplié par `1 + taux de marge / 100`, arrondi à deux décimales. Un article sans coût de base reste sur devis. Les devis conservent les prix et la devise au moment de la demande.
+- PHP doit disposer de PDO SQLite et Fileinfo. Par défaut, la base est `var/relais-commerce.sqlite` et les médias importés sont dans `var/media/`. Conserver et sauvegarder ces données au déploiement. La variable `RELAIS_COMMERCE_DB` permet d’utiliser un autre chemin de base hors du répertoire public.
+
 ## Visuels et animation
 
 - Les 23 WebP fournis dans `public/assets/pieces/` sont copiés à l’identique dans `assets/images/bed-pieces/` pour AssetMapper.

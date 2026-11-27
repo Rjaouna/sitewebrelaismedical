@@ -1,0 +1,32 @@
+{% extends 'base.html.twig' %}
+{% import 'site/_ui.html.twig' as ui %}
+{% block title %}Panier professionnel | Relais Médical{% endblock %}
+{% block header %}{{ include('site/_commerce-header.html.twig') }}{% endblock %}
+{% block body %}
+    <div class="site-container commerce-page" data-basket-page>
+        <div class="commerce-page-heading"><div><p class="eyebrow">Espace professionnel</p><h1>Panier de devis</h1><p>Vérifiez les références et les quantités à transmettre à notre équipe.</p></div><a class="text-link" href="/boutique/">Poursuivre dans le catalogue</a></div>
+        <div class="basket-layout">
+            <div class="commerce-card" data-basket-list>
+                {% for line in basket.lines %}
+                    <form class="basket-line" data-basket-line data-path="{{ line.path }}">
+                        <div><a href="{{ line.path }}"><strong>{{ line.name }}</strong></a><p>{{ line.sku }}</p></div>
+                        <span class="basket-unit">{{ line.unit is null ? 'Sur devis' : ui.money(line.unit, basket.currency) ~ ' HT' }}</span>
+                        <label class="visually-hidden" for="basket-quantity-{{ loop.index }}">Quantité pour {{ line.name }}</label>
+                        <input id="basket-quantity-{{ loop.index }}" type="number" name="quantity" value="{{ line.quantity }}" min="1" max="999" required>
+                        <button type="submit" class="btn shop-outline">Actualiser</button>
+                        <button type="button" class="basket-remove" data-basket-remove>Retirer</button>
+                    </form>
+                {% endfor %}
+                <p data-basket-empty{% if basket.lines %} hidden{% endif %}>Votre panier est vide.</p>
+            </div>
+            <form class="commerce-card basket-summary" data-quote-form>
+                <h2>Votre demande</h2>
+                <div class="basket-total"><span data-total-label>{{ basket.pending ? 'Sous-total indicatif HT' : 'Total indicatif HT' }}</span><strong data-basket-total>{{ ui.money(basket.total, basket.currency) }}</strong></div>
+                <p data-basket-pending{% if not basket.pending %} hidden{% endif %}>Certaines références nécessitent un tarif sur devis.</p>
+                <label>Précisions pour notre équipe <textarea name="message" rows="3" maxlength="3000" placeholder="Usage, date souhaitée, accessoires…"></textarea></label>
+                <button type="submit" class="btn btn-relais"{% if not basket.lines %} disabled{% endif %}>{{ ui.icon('document') }} Envoyer la demande</button>
+                <p role="status" data-shop-status></p>
+            </form>
+        </div>
+    </div>
+{% endblock %}

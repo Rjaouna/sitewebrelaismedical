@@ -22,9 +22,10 @@
 
 <header class="site-header" data-header>
     <div class="site-container header-inner">
-        {{ ui.brand() }}
+        {{ ui.brand(settings.logo) }}
         <nav class="site-nav site-nav-desktop" aria-label="Navigation principale">
             {{ _self.links(menu.desktop, active_path) }}
+            <a class="account-shortcut" href="{{ path('commerce_account') }}">{{ ui.icon('account') }} <span>Compte pro</span></a>
         </nav>
         <button type="button" class="menu-toggle" aria-expanded="false" aria-controls="navigation-mobile" aria-label="Ouvrir le menu" data-menu>
             {{ ui.icon('menu', 'menu-open') }}
@@ -32,6 +33,7 @@
         </button>
         <nav id="navigation-mobile" class="site-nav site-nav-mobile" aria-label="Navigation principale" data-nav>
             {{ _self.links(menu.mobile, active_path) }}
+            <a href="{{ path('commerce_account') }}">Compte professionnel</a>
         </nav>
     </div>
 </header>

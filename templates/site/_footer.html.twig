@@ -3,8 +3,8 @@
     <div class="site-container">
         <div class="footer-main">
             <div>
-                {{ ui.brand() }}
-                <p class="footer-description">Des équipements au service des professionnels de santé.</p>
+                {{ ui.brand(settings.logo) }}
+                <p class="footer-description">{{ settings.footer_text }}</p>
             </div>
             <nav class="footer-nav" aria-label="Navigation de pied de page">
                 {% for item in menu.desktop %}

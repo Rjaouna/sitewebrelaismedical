@@ -2,65 +2,143 @@
 {% import 'site/_ui.html.twig' as ui %}
 {% block title %}{{ product.name }} | Relais Médical{% endblock %}
 {% block description %}{{ product.excerpt ?: ('Fiche équipement Relais Médical. ' ~ product.name) }}{% endblock %}
+{% block header %}{{ include('site/_commerce-header.html.twig') }}{% endblock %}
 {% block body %}
-    <div class="site-container product-page">
-        {{ ui.breadcrumbs([{name: 'Nos spécialités', path: '/nos-specialites/'}]|merge(trail)|merge([{name: product.name}])) }}
+    {% set images = product.gallery ?: (product.image ? [product.image] : []) %}
+    {% set documents = product.files ?? [] %}
+    {% set highlights = product.highlights ?? [] %}
+    {% set availability = product.availability ?? 'request' %}
+    {% set quote_path = '/contact/?' ~ {objet: 'Demande de devis · ' ~ product.name}|url_encode %}
+    <div class="site-container shop-product">
+        {{ ui.breadcrumbs(trail|merge([{name: product.name}])) }}
         <article>
-            <div class="product-layout">
-                <div class="product-media" data-gallery>
-                    <figure class="product-image">
-                        {% if product.image %}
-                            <img src="{{ asset(product.image.src) }}" alt="{{ product.image.alt }}" data-gallery-image fetchpriority="high">
+            <div class="shop-product-grid">
+                <div class="shop-product-gallery" data-product-gallery>
+                    <figure class="shop-product-image">
+                        {% if images %}
+                            <img src="{{ asset(images[0].src) }}" alt="{{ images[0].alt }}" data-product-photo fetchpriority="high">
+                            {% if images|length > 1 %}
+                                <button class="gallery-control gallery-back" type="button" data-direction="-1" aria-label="Photo précédente">{{ ui.icon('chevron') }}</button>
+                                <button class="gallery-control gallery-forward" type="button" data-direction="1" aria-label="Photo suivante">{{ ui.icon('chevron') }}</button>
+                                <div class="gallery-dots" aria-hidden="true" data-gallery-dots>
+                                    {% for image in images %}<span{{ loop.first ? ' class="is-current"' : '' }}></span>{% endfor %}
+                                </div>
+                            {% endif %}
+                            <button class="gallery-control gallery-expand" type="button" data-gallery-zoom aria-label="Agrandir la photo">{{ ui.icon('expand') }}</button>
                         {% else %}
-                            <span class="image-unavailable">Visuel indisponible</span>
+                            <p class="image-unavailable">{{ ui.icon('image') }} Photo disponible sur demande</p>
                         {% endif %}
                     </figure>
-                    {% if product.gallery|length > 1 %}
-                        <div class="product-thumbs" aria-label="Vues de l’équipement">
-                            {% for image in product.gallery %}
-                                <a href="{{ asset(image.src) }}" data-gallery-choice aria-label="Afficher la photo {{ loop.index }} de {{ product.name }}" {% if loop.first %}aria-current="true"{% endif %}>
+                    {% if images|length > 1 %}
+                        <div class="shop-thumbnails" aria-label="Vues du produit">
+                            {% for image in images %}
+                                <button type="button" data-product-thumb data-src="{{ asset(image.src) }}" data-alt="{{ image.alt }}" aria-label="Afficher la photo {{ loop.index }}" {% if loop.first %}aria-current="true"{% endif %}>
                                     <img src="{{ asset(image.src) }}" alt="" loading="lazy">
-                                </a>
+                                </button>
                             {% endfor %}
                         </div>
                     {% endif %}
+                    {% if images %}
+                        <dialog class="shop-zoom" data-zoom-dialog>
+                            <form method="dialog"><button class="gallery-control" aria-label="Fermer">{{ ui.icon('close') }}</button></form>
+                            <img alt="" data-zoom-image>
+                        </dialog>
+                    {% endif %}
                 </div>
-                <div class="product-intro">
-                    {% if trail %}<p class="eyebrow"><span></span> {{ (trail|last).name }}</p>{% endif %}
+                <div class="shop-product-summary">
+                    <div class="product-meta">
+                        {% if product.sku %}<span class="product-sku">Réf. {{ product.sku }}</span>{% endif %}
+                        <span class="product-stock product-stock--{{ availability }}">{{ availability == 'available' ? 'Disponible' : (availability == 'unavailable' ? 'Indisponible' : 'Sur demande') }}</span>
+                    </div>
                     <h1>{{ product.name }}</h1>
-                    {% if product.sku %}<p class="product-reference">Référence {{ product.sku }}</p>{% endif %}
-                    {% if product.excerpt %}<p>{{ product.excerpt }}</p>{% endif %}
-                    <a class="btn btn-relais" href="/contact/?{{ {objet: 'Demande d’informations – ' ~ product.name}|url_encode }}">Demander des informations</a>
+                    {% if product.excerpt %}<p class="product-lead">{{ product.excerpt }}</p>{% endif %}
+                    {% if price is not null %}
+                        <p class="shop-price" data-professional-price>{{ ui.money(price, settings.currency) }} <small>HT</small></p>
+                    {% elseif account %}
+                        <p class="shop-price-message">{{ ui.icon('document') }} Tarif personnalisé sur devis</p>
+                    {% else %}
+                        <p class="shop-price-message">{{ ui.icon('account') }} Tarifs réservés aux professionnels connectés</p>
+                    {% endif %}
+                    {% if account %}
+                        <form class="shop-buy" data-basket-add data-product="{{ product.path }}">
+                            <div class="shop-buy-row">
+                                <div class="quantity-control">
+                                    <button type="button" data-quantity="-1" aria-label="Réduire la quantité">−</button>
+                                    <label class="visually-hidden" for="product-quantity">Quantité</label>
+                                    <input id="product-quantity" type="number" name="quantity" value="1" min="1" max="999" required>
+                                    <button type="button" data-quantity="1" aria-label="Augmenter la quantité">+</button>
+                                </div>
+                                <button type="submit" class="btn btn-relais" name="intent" value="basket">{{ ui.icon('basket') }} Ajouter au panier</button>
+                            </div>
+                            <button type="submit" class="btn shop-outline" name="intent" value="quote">{{ ui.icon('document') }} Demander un devis</button>
+                            <p class="shop-status" role="status" data-shop-status></p>
+                        </form>
+                    {% else %}
+                        <div class="shop-buy">
+                            <a class="btn btn-relais" href="{{ path('commerce_account', {retour: product.path}) }}">{{ ui.icon('account') }} Se connecter pour voir le tarif</a>
+                            <a class="btn shop-outline" href="{{ quote_path }}">{{ ui.icon('document') }} Demander un devis</a>
+                        </div>
+                    {% endif %}
+                    <ul class="shop-services">
+                        <li>{{ ui.icon('box') }} Organisation de la livraison</li>
+                        <li>{{ ui.icon('tools') }} Service après-vente et assistance technique</li>
+                        <li>{{ ui.icon('message') }} Accompagnement des établissements</li>
+                    </ul>
                 </div>
             </div>
-            {% if product.description or product.features %}
-                <div class="product-description">
-                    {% if product.description %}
-                        <section class="rich-content" aria-labelledby="product-description-title">
-                            <h2 id="product-description-title">Description</h2>
-                            {{ product.description|raw }}
-                        </section>
-                    {% endif %}
-                    {% if product.features %}
-                        <section class="rich-content" aria-labelledby="product-features-title">
-                            <h2 id="product-features-title">Caractéristiques</h2>
-                            {{ product.features|raw }}
-                        </section>
-                    {% endif %}
-                </div>
+
+            {% if highlights %}
+                <ul class="product-highlights" aria-label="Points clés">
+                    {% for highlight in highlights %}<li>{{ ui.icon('check') }} <span>{{ highlight }}</span></li>{% endfor %}
+                </ul>
             {% endif %}
-        </article>
-    </div>
-    {% if related is not empty %}
-        <section class="news-band section-spacing content-section" aria-labelledby="similar-products">
-            <div class="site-container">
-                <div class="section-heading"><h2 id="similar-products">Dans la même spécialité</h2></div>
-                <div class="directory-grid">
-                    {% for product in related %}
-                        {{ include('site/_product-card.html.twig') }}
-                    {% endfor %}
-                </div>
+
+            <div class="shop-detail" data-product-details>
+                <nav class="shop-detail-nav" aria-label="Informations produit" data-product-tabs>
+                    <a href="#description">Description</a>
+                    {% if product.features %}<a href="#caracteristiques">Caractéristiques techniques</a>{% endif %}
+                    {% if documents %}<a href="#documents">Documents</a>{% endif %}
+                    {% if product.video ?? '' %}<a href="#video">Présentation vidéo</a>{% endif %}
+                </nav>
+                <section id="description" class="rich-content shop-detail-panel" data-product-panel>
+                    <h2>Description du produit</h2>
+                    {% if product.description %}
+                        {{ product.description|raw }}
+                    {% elseif product.excerpt %}
+                        <p>{{ product.excerpt }}</p>
+                    {% else %}
+                        <p>Notre équipe vous renseigne sur la configuration et les équipements compatibles avec ce modèle.</p>
+                    {% endif %}
+                </section>
+                {% if product.features %}
+                    <section id="caracteristiques" class="rich-content shop-detail-panel" data-product-panel>
+                        <h2>Caractéristiques techniques</h2>
+                        {{ product.features|raw }}
+                    </section>
+                {% endif %}
+                {% if documents %}
+                    <section id="documents" class="shop-detail-panel" data-product-panel>
+                        <h2>Documents à télécharger</h2>
+                        <div class="shop-document-grid">
+                            {% for file in documents %}<a href="{{ file.path }}" download>{{ ui.icon('document') }} <span>{{ file.name }}</span><small>PDF</small></a>{% endfor %}
+                        </div>
+                    </section>
+                {% endif %}
+                {% if product.video ?? '' %}
+                    <section id="video" class="shop-detail-panel" data-product-panel>
+                        <h2>Présentation vidéo</h2>
+                        <video controls preload="metadata" {% if images %}poster="{{ asset(images[0].src) }}"{% endif %} src="{{ product.video }}"></video>
+                    </section>
+                {% endif %}
             </div>
-        </section>
-    {% endif %}
+        </article>
+        {% if related %}
+            <section class="shop-related" aria-labelledby="similar-products">
+                <h2 id="similar-products">{{ ui.icon('layers') }} Produits de la même spécialité</h2>
+                <div class="directory-grid">
+                    {% for product in related %}{{ include('site/_product-card.html.twig') }}{% endfor %}
+                </div>
+            </section>
+        {% endif %}
+    </div>
 {% endblock %}

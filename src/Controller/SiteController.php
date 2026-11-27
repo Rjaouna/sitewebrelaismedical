@@ -4,10 +4,14 @@ declare(strict_types=1);
 
 namespace App\Controller;
 
+use App\Commerce\Accounts;
+use App\Commerce\Basket;
+use App\Commerce\Presentation;
 use App\Site\SiteContent;
 use Symfony\Bundle\FrameworkBundle\Controller\AbstractController;
 use Symfony\Component\DependencyInjection\Attribute\Autowire;
 use Symfony\Component\HttpFoundation\Request;
+use Symfony\Component\HttpFoundation\RequestStack;
 use Symfony\Component\HttpFoundation\Response;
 use Symfony\Component\Routing\Attribute\Route;
 
@@ -17,6 +21,10 @@ final class SiteController extends AbstractController
 
     public function __construct(
         private readonly SiteContent $site,
+        private readonly Accounts $accounts,
+        private readonly Basket $basket,
+        private readonly Presentation $presentation,
+        private readonly RequestStack $requests,
         #[Autowire('%kernel.project_dir%/config/bed-pieces.json')] private readonly string $bedManifest,
     ) {
     }
@@ -79,11 +87,15 @@ final class SiteController extends AbstractController
                 $category ? $this->site->products($category['path']) : [],
                 static fn (array $candidate): bool => $candidate['path'] !== $path,
             );
+            $related = array_slice($related, 0, 4);
+            $account = $this->accounts->current($request);
 
             return $this->show('product', $path, [
                 'product' => $product,
                 'trail' => $trail,
-                'related' => array_slice($related, 0, 3),
+                'related' => $related,
+                'price' => $this->basket->price($product, $account),
+                'product_prices' => $this->basket->prices($related, $account),
             ]);
         }
         if ($document = $this->site->document($path)) {
@@ -101,6 +113,7 @@ final class SiteController extends AbstractController
         $page = min($totalPages, max(1, (int) $this->query($request, 'page')));
         $children = $category ? $this->site->subcategories($category['path']) : $this->site->specialties();
         $trail = $category ? $this->site->categoryTrail($category['path']) : [];
+        $listed = array_slice($results, ($page - 1) * self::PAGE_SIZE, self::PAGE_SIZE);
 
         return $this->show('catalog', $path, [
             'category' => $category,
@@ -109,7 +122,8 @@ final class SiteController extends AbstractController
             'trail' => $trail,
             'query' => $query,
             'count' => count($results),
-            'products' => array_slice($results, ($page - 1) * self::PAGE_SIZE, self::PAGE_SIZE),
+            'products' => $listed,
+            'product_prices' => $this->basket->prices($listed, $this->accounts->current($request)),
             'page' => $page,
             'totalPages' => $totalPages,
         ]);
@@ -124,12 +138,9 @@ final class SiteController extends AbstractController
 
     private function show(string $template, string $activePath, array $context = [], int $status = 200): Response
     {
-        return $this->render('site/'.$template.'.html.twig', [
-            'business' => $this->site->business(),
-            'menu' => $this->site->menu(),
-            'active_path' => $activePath,
-            'news_path' => $this->site->newsPath(),
-            ...$context,
-        ], new Response(status: $status));
+        $shared = $this->presentation->context($this->requests->getCurrentRequest(), $activePath);
+        $headers = $shared['account'] || $template === 'product' || $template === 'catalog' ? ['Cache-Control' => 'private, no-store'] : [];
+
+        return $this->render('site/'.$template.'.html.twig', [...$shared, ...$context], new Response(status: $status, headers: $headers));
     }
 }

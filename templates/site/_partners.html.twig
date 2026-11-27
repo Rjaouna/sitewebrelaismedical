@@ -2,7 +2,7 @@
 {% if business.partners is not empty %}
     <section class="partners section-spacing" aria-labelledby="partners-title">
         <div class="site-container">
-            <h2 id="partners-title">Nos partenaires</h2>
+            <h2 id="partners-title">{{ settings.partners_title }}</h2>
             <ul class="partner-grid">
                 {% for image in business.partners %}
                     <li>{{ ui.picture(image) }}</li>

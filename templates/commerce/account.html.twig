@@ -1,0 +1,48 @@
+{% extends 'base.html.twig' %}
+{% import 'site/_ui.html.twig' as ui %}
+{% block title %}Espace professionnel | Relais Médical{% endblock %}
+{% block header %}{{ include('site/_commerce-header.html.twig') }}{% endblock %}
+{% block body %}
+    <div class="site-container commerce-page">
+        {% if account %}
+            <div class="commerce-page-heading">
+                <div><p class="eyebrow">Espace professionnel</p><h1>Bonjour, {{ account.name }}</h1><p>{{ account.company }}</p></div>
+                <div class="commerce-page-actions">
+                    {% if account.role == 'admin' %}<a href="{{ path('back_office') }}" class="btn btn-relais">Ouvrir le back-office</a>{% endif %}
+                    <form action="{{ path('commerce_logout') }}" method="post"><input name="token" type="hidden" value="{{ commerce_token }}"><button type="submit" class="btn shop-outline">Se déconnecter</button></form>
+                </div>
+            </div>
+            <section class="commerce-card" aria-labelledby="my-quotes">
+                <h2 id="my-quotes">Mes demandes de devis</h2>
+                {% set statuses = {new: 'Reçue', processing: 'En cours', closed: 'Traitée'} %}
+                {% for quote in quotes %}
+                    <details class="quote-history">
+                        <summary><strong>Demande n°{{ quote.id }}</strong> <span>{{ quote.created|date('d/m/Y') }}</span> <span class="product-stock">{{ statuses[quote.status] }}</span></summary>
+                        <ul>{% for line in quote.lines %}<li>{{ line.quantity }} × {{ line.name }}</li>{% endfor %}</ul>
+                        {% if quote.message %}<p>{{ quote.message }}</p>{% endif %}
+                    </details>
+                {% else %}
+                    <p>Vos demandes de devis envoyées depuis le panier apparaîtront ici.</p>
+                {% endfor %}
+            </section>
+        {% else %}
+            <div class="account-layout">
+                <div class="account-intro">
+                    <p class="eyebrow">Espace professionnel</p>
+                    <h1>Vos équipements et vos tarifs.</h1>
+                    <p>Retrouvez vos conditions tarifaires et suivez les demandes adressées à Relais Médical pour votre établissement.</p>
+                    <a class="text-link" href="/contact/?objet=Ouverture%20de%20compte%20professionnel">Demander un compte professionnel</a>
+                </div>
+                <form class="commerce-card account-form" method="post" action="{{ path('commerce_account') }}">
+                    <h2>Se connecter</h2>
+                    {% if error %}<p class="commerce-error" role="alert">{{ error }}</p>{% endif %}
+                    <input type="hidden" name="token" value="{{ login_token }}">
+                    <input type="hidden" name="return" value="{{ return }}">
+                    <label>E-mail professionnel <input type="email" name="email" autocomplete="username" required maxlength="254"></label>
+                    <label>Mot de passe <input type="password" name="password" autocomplete="current-password" required"></label>
+                    <button type="submit" class="btn btn-relais">{{ ui.icon('account') }} Accéder à mon compte</button>
+                </form>
+            </div>
+        {% endif %}
+    </div>
+{% endblock %}

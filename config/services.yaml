@@ -8,3 +8,9 @@ services:
 
     App\Site\:
         resource: '../src/Site/'
+
+    App\Commerce\:
+        resource: '../src/Commerce/'
+
+    App\Command\:
+        resource: '../src/Command/'

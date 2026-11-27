@@ -5,14 +5,14 @@
     <section class="page-intro">
         <div class="site-container">
             {{ ui.breadcrumbs([{name: 'Service après-vente'}]) }}
-            <h1>Service après-vente</h1>
-            <p>Nos ingénieurs et techniciens accompagnent vos équipes à chaque étape de l’utilisation de leurs équipements.</p>
+            <h1>{{ settings.support_page_title }}</h1>
+            <p>{{ settings.support_page_intro }}</p>
         </div>
     </section>
     <section class="section-spacing content-section">
         <div class="site-container support-inner">
             <figure class="support-image">
-                <img src="{{ asset('images/room.webp') }}" alt="Illustration d’une chambre de soins équipée d’un lit médicalisé" width="1200" height="800" loading="lazy">
+                <img src="{{ asset(settings.support_image) }}" alt="{{ settings.support_label }}" width="1200" height="800" loading="lazy">
             </figure>
             <div class="support-copy">
                 <h2>Notre accompagnement technique</h2>
@@ -28,8 +28,8 @@
     <section class="news-band section-spacing content-section" aria-labelledby="support-form-title">
         <div class="site-container contact-page-grid">
             <div>
-                <h2 id="support-form-title">Demander une intervention</h2>
-                <p>Indiquez le modèle, l’établissement et le problème rencontré pour orienter votre demande.</p>
+                <h2 id="support-form-title">{{ settings.support_request_title }}</h2>
+                <p>{{ settings.support_request_text }}</p>
                 <a class="text-link" href="mailto:{{ business.email }}">{{ business.email }}</a>
             </div>
             {{ include('site/_contact-form.html.twig') }}

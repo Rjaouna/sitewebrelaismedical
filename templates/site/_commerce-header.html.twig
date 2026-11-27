@@ -1,0 +1,31 @@
+{% import 'site/_ui.html.twig' as ui %}
+<header class="shop-header" data-header>
+    <div class="shop-utility">
+        <div class="site-container">
+            <span>{{ ui.icon('tools') }} Assistance aux établissements de santé</span>
+            <span>{{ ui.icon('message') }} Conseil et devis personnalisés</span>
+            <a href="tel:{{ business.phone|replace({' ': ''}) }}">{{ ui.icon('phone') }} {{ business.phone }}</a>
+            <a href="mailto:{{ business.email }}">{{ ui.icon('mail') }} {{ business.email }}</a>
+        </div>
+    </div>
+    <div class="site-container shop-header-main">
+        {{ ui.brand(settings.logo) }}
+        <form action="/boutique/" role="search" class="shop-search">
+            <label for="shop-search" class="visually-hidden">Rechercher dans le catalogue</label>
+            <input id="shop-search" name="q" placeholder="Rechercher un produit ou une référence…" type="search">
+            <button type="submit" aria-label="Rechercher">{{ ui.icon('search') }}</button>
+        </form>
+        <div class="shop-account-links">
+            <a href="{{ path('commerce_account') }}">{{ ui.icon('account') }} <span><strong>Mon compte</strong><small>{{ account ? 'Espace professionnel' : 'Se connecter' }}</small></span></a>
+            <a href="{{ path('commerce_basket') }}">{{ ui.icon('basket') }} <span><strong>Mon panier</strong><small><span data-basket-count>{{ basket_count }}</span> article(s)</small></span></a>
+        </div>
+    </div>
+    <nav class="site-container shop-universes" aria-label="Univers du catalogue">
+        <a class="shop-universe-all" href="/nos-specialites/">{{ ui.icon('menu') }} Nos univers</a>
+        {% for item in menu.desktop %}
+            {% if item.path == '/nos-specialites/' %}
+                {% for category in item.children %}<a href="{{ category.path }}">{{ category.name }}</a>{% endfor %}
+            {% endif %}
+        {% endfor %}
+    </nav>
+</header>

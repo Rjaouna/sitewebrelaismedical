@@ -11,12 +11,14 @@
         {% block preloads %}{% endblock %}
         <link rel="stylesheet" href="{{ asset('lib/bootstrap/bootstrap.min.css') }}">
         <link rel="stylesheet" href="{{ asset('styles/app.css') }}">
+        <link rel="stylesheet" href="{{ asset('styles/commerce.css') }}">
+        <style>:root { --site-font: {{ settings.font }}, system-ui, sans-serif; --primary: {{ settings.primary }}; --accent: {{ settings.accent }}; --bed-accent: {{ settings.display_accent }}; }</style>
         {{ importmap('app') }}
     </head>
-    <body id="accueil">
+    <body id="accueil"{% if commerce_token %} data-commerce-token="{{ commerce_token }}"{% endif %}>
         {{ include('site/_icons.html.twig') }}
         <a class="skip-link" href="#contenu">Aller au contenu</a>
-        {{ include('site/_header.html.twig') }}
+        {% block header %}{{ include('site/_header.html.twig') }}{% endblock %}
         <main id="contenu">
             {% block body %}{% endblock %}
         </main>

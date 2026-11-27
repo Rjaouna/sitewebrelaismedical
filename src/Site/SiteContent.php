@@ -4,25 +4,58 @@ declare(strict_types=1);
 
 namespace App\Site;
 
+use App\Commerce\Settings;
+use App\Commerce\Store;
 use Symfony\Component\DependencyInjection\Attribute\Autowire;
 
 final class SiteContent
 {
     private readonly array $content;
+    private array $records = [];
 
-    public function __construct(#[Autowire('%kernel.project_dir%/config/site-content.json')] string $filename)
-    {
+    public function __construct(
+        #[Autowire('%kernel.project_dir%/config/site-content.json')] string $filename,
+        private readonly Store $store,
+        private readonly Settings $settings,
+    ) {
         $this->content = json_decode(file_get_contents($filename), true, flags: JSON_THROW_ON_ERROR);
     }
 
     public function business(): array
     {
-        return $this->content['business'];
+        $business = $this->content['business'];
+        $settings = $this->settings->values();
+        foreach (['email', 'phone', 'address'] as $field) {
+            $business[$field] = $settings['business_'.$field];
+        }
+        $business['services'] = array_values(array_filter(array_map('trim', preg_split('/\R/u', $settings['support_page_services']))));
+
+        return $business;
     }
 
     public function menu(): array
     {
-        return $this->content['menu'];
+        $menu = $this->content['menu'];
+        $settings = $this->settings->values();
+        $names = [];
+        foreach ($menu['desktop'] as $index => $item) {
+            $names[$item['path']] = $settings['menu_'.$index];
+            foreach ($item['children'] as $childIndex => $child) {
+                $names[$child['path']] = $settings['menu_'.$index.'_'.$childIndex];
+            }
+        }
+        foreach ($menu as &$items) {
+            foreach ($items as &$item) {
+                $item['name'] = $names[$item['path']] ?? $item['name'];
+                foreach ($item['children'] as &$child) {
+                    $child['name'] = $names[$child['path']] ?? $child['name'];
+                }
+                unset($child);
+            }
+            unset($item);
+        }
+
+        return $menu;
     }
 
     public function newsPath(): string
@@ -70,7 +103,9 @@ final class SiteContent
 
     public function product(string $path): ?array
     {
-        return $this->content['products'][$path] ?? null;
+        $product = $this->records('products')[$path] ?? null;
+
+        return $product && ($product['published'] ?? true) ? $product : null;
     }
 
     public function productCategory(array $product): ?array
@@ -90,8 +125,8 @@ final class SiteContent
         $query = $this->normalize($query);
         $paths = $category === null ? [] : $this->subtree($category);
         $products = [];
-        foreach ($this->content['products'] as $product) {
-            if (!$product['listed'] || ($paths !== [] && !array_intersect($product['categories'], $paths))) {
+        foreach ($this->records('products') as $product) {
+            if (!$product['listed'] || !($product['published'] ?? true) || ($paths !== [] && !array_intersect($product['categories'], $paths))) {
                 continue;
             }
             if ($query !== '' && !str_contains($this->normalize($product['name'].' '.$product['sku'].' '.$product['excerpt']), $query)) {
@@ -106,18 +141,32 @@ final class SiteContent
 
     public function document(string $path): ?array
     {
-        return $this->content['documents'][$path] ?? null;
+        $document = $this->records('documents')[$path] ?? null;
+
+        return $document && ($document['published'] ?? true) ? $document : null;
     }
 
     public function documents(string $kind): array
     {
         $documents = array_values(array_filter(
-            $this->content['documents'],
-            static fn (array $document): bool => $document['kind'] === $kind,
+            $this->records('documents'),
+            static fn (array $document): bool => $document['kind'] === $kind && ($document['published'] ?? true),
         ));
         usort($documents, static fn (array $left, array $right): int => $right['date'] <=> $left['date']);
 
         return $documents;
+    }
+
+    public function records(string $collection): array
+    {
+        return $this->records[$collection] ??= array_filter(array_replace(
+            $this->content[$collection] ?? [], $this->store->entries($collection),
+        ), 'is_array');
+    }
+
+    public function categories(): array
+    {
+        return $this->content['categories'];
     }
 
     private function subtree(string $path): array

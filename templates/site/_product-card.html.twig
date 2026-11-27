@@ -9,6 +9,10 @@
     </div>
     <div class="directory-label">
         <h3>{{ product.name }}</h3>
-        <span>Voir la fiche</span>
+        {% if product_prices[product.path] is defined %}
+            <span class="related-price">{{ ui.money(product_prices[product.path], settings.currency) }} HT</span>
+        {% else %}
+            <span>Voir la fiche</span>
+        {% endif %}
     </div>
 </a>

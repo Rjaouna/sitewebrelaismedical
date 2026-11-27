@@ -2,11 +2,13 @@
     <svg class="icon {{ class }}" aria-hidden="true" focusable="false"><use href="#i-{{ name }}"></use></svg>
 {% endmacro %}
 
-{% macro brand() %}
+{% macro brand(logo = 'images/logo-relais-medical.png') %}
     <a href="{{ path('site_home') }}" class="brand" aria-label="Relais Médical, accueil">
-        <img src="{{ asset('images/logo-relais-medical.png') }}" alt="" width="2560" height="390">
+        <img src="{{ asset(logo) }}" alt="" width="2560" height="390">
     </a>
 {% endmacro %}
+
+{% macro money(cents, currency) %}{{ (cents / 100)|number_format(2, ',', ' ') }} {{ currency }}{% endmacro %}
 
 {% macro breadcrumbs(links = []) %}
     <nav class="breadcrumbs" aria-label="Fil d’Ariane">
