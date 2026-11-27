@@ -1,0 +1,14 @@
+{% import 'site/_ui.html.twig' as ui %}
+<article>
+    <a class="directory-card document-card" href="{{ document.path }}">
+        <div class="directory-image">{{ ui.picture(document.image, decorative: true) }}</div>
+        <div class="directory-label">
+            {% if document.kind == 'news' %}
+                <time datetime="{{ document.date }}">{{ document.date|date('d/m/Y') }}</time>
+            {% endif %}
+            <h3>{{ document.name }}</h3>
+            {% if document.excerpt %}<p>{{ document.excerpt }}</p>{% endif %}
+            <span>{{ document.kind == 'news' ? 'Lire l’actualité' : 'Voir la réalisation' }}</span>
+        </div>
+    </a>
+</article>

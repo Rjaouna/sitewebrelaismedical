@@ -1,0 +1,71 @@
+{% set chapters = [
+    {key: 'Bien choisir', title: 'Un lit adapté à votre service.', text: 'Avant de comparer les modèles, listez les réglages, les accessoires et l’espace dont votre équipe a besoin.', position: 0},
+    {key: 'Transferts', title: 'Préparer les transferts.', text: 'Comparez la hauteur minimale et maximale du lit, l’accès aux freins et le dégagement autour du couchage.', position: 0.30},
+    {key: 'Réglages', title: 'Repérer les réglages utiles.', text: 'Selon le modèle, la commande permet de régler la hauteur du lit, l’inclinaison du dossier ou la relève des jambes.', position: 0.51},
+    {key: 'Matelas adapté', title: 'Vérifier la compatibilité du matelas.', text: 'Comparez les dimensions et l’épaisseur de matelas indiquées par le fabricant avec celles du sommier et des barrières.', position: 0.71},
+    {key: 'Configuration', title: 'Prévoir les accessoires dès le choix du lit.', text: 'Si une potence ou un support de perfusion est nécessaire, vérifiez les fixations et les accessoires compatibles avec votre modèle.', position: 0.86},
+    {key: 'Lit complet', title: 'Le lit, dans sa configuration complète.', text: 'Retrouvez les lits du catalogue pour comparer les dimensions, les réglages et les accessoires disponibles selon le modèle.', position: 0.995},
+] %}
+<section id="experience" class="assembly" data-assembly aria-label="Assemblage du lit médicalisé">
+    <div class="assembly-pin" data-pin>
+        <div class="site-container assembly-content">
+            <div class="assembly-top">
+                <p class="eyebrow"><span></span> Choisir un lit médicalisé</p>
+                <a class="skip-experience" href="#equipements">Passer au catalogue</a>
+            </div>
+            <div class="assembly-layout">
+                <div class="assembly-copy">
+                    <div class="assembly-chapters" data-chapters>
+                        {% for chapter in chapters %}
+                            <div class="assembly-chapter{{ loop.first ? ' is-current' : '' }}" data-chapter {% if not loop.first %}aria-hidden="true" inert{% endif %}>
+                                <h2>{{ chapter.title }}</h2>
+                                <p>{{ chapter.text }}</p>
+                                {% if loop.last %}
+                                    <a class="btn btn-relais" href="{{ beds_path }}">Voir les lits du catalogue</a>
+                                {% endif %}
+                            </div>
+                        {% endfor %}
+                    </div>
+                    <div class="assembly-static">
+                        <h2>Un lit adapté à votre service.</h2>
+                        <p>Comparez les réglages, les dimensions et les accessoires compatibles avant de choisir votre équipement.</p>
+                        <a class="btn btn-relais" href="{{ beds_path }}">Voir les lits du catalogue</a>
+                    </div>
+                </div>
+                <div class="assembly-visual">
+                    <div class="assembly-stage" data-stage aria-hidden="true">
+                        <div class="assembly-shadow"></div>
+                        {% for name, piece in bed_pieces %}
+                            {% set clip = [] %}
+                            {% for point in piece.clip ?? [] %}
+                                {% set clip = clip|merge([(point[0] / piece.width * 100) ~ '% ' ~ (point[1] / piece.height * 100) ~ '%']) %}
+                            {% endfor %}
+                            <img
+                                class="assembly-piece"
+                                alt=""
+                                data-piece="{{ name }}"
+                                data-src="{{ asset('images/bed-pieces/' ~ piece.asset ~ '.webp') }}"
+                                data-motion="{{ piece.motion|json_encode|e('html_attr') }}"
+                                data-projection="{{ piece.projection|json_encode|e('html_attr') }}"
+                                style="--x: {{ piece.x / 1448 * 100 }}%; --y: {{ piece.y / 1086 * 100 }}%; --w: {{ piece.width / 1448 * 100 }}%; --layer: {{ piece.layer }}{% if clip %}; clip-path: polygon({{ clip|join(', ') }}){% endif %}"
+                                width="{{ piece.width }}"
+                                height="{{ piece.height }}"
+                            >
+                        {% endfor %}
+                    </div>
+                    <img class="assembly-still" src="{{ asset('images/bed-assembled.webp') }}" alt="Lit médicalisé entièrement assemblé" width="1448" height="1086" loading="lazy">
+                </div>
+            </div>
+            <div class="assembly-controls" data-controls>
+                <div class="assembly-progress" role="progressbar" aria-label="Progression de l’assemblage" aria-valuemin="0" aria-valuemax="100" aria-valuenow="0" data-progress>
+                    <span data-progress-fill></span>
+                </div>
+                <div class="assembly-steps" role="group" aria-label="Points à vérifier avant de choisir un lit">
+                    {% for chapter in chapters %}
+                        <button type="button" data-jump="{{ chapter.position }}" {% if loop.first %}aria-current="step"{% endif %}>{{ chapter.key }}</button>
+                    {% endfor %}
+                </div>
+            </div>
+        </div>
+    </div>
+</section>

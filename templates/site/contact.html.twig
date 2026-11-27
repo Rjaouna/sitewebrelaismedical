@@ -1,0 +1,26 @@
+{% extends 'base.html.twig' %}
+{% import 'site/_ui.html.twig' as ui %}
+{% block title %}Contactez-nous | Relais Médical{% endblock %}
+{% block body %}
+    <section class="page-intro">
+        <div class="site-container">
+            {{ ui.breadcrumbs([{name: 'Contact'}]) }}
+            <h1>Contactez-nous</h1>
+            <p>Parlons de vos besoins en matériel médical, de votre projet ou d’une intervention technique.</p>
+        </div>
+    </section>
+    <section class="section-spacing content-section">
+        <div class="site-container contact-page-grid">
+            <div>
+                <h2>Nos coordonnées</h2>
+                <address class="contact-address">
+                    <p>{{ ui.icon('pin') }} <span>{{ business.address }}</span></p>
+                    <a href="tel:{{ business.phone|replace({' ': ''}) }}">{{ ui.icon('phone') }} {{ business.phone }}</a>
+                    <a href="mailto:{{ business.email }}">{{ ui.icon('mail') }} {{ business.email }}</a>
+                </address>
+                <a class="text-link" href="https://www.google.com/maps/search/?{{ {api: 1, query: 'Relais Médical, ' ~ business.address}|url_encode }}">Voir l’itinéraire</a>
+            </div>
+            {{ include('site/_contact-form.html.twig') }}
+        </div>
+    </section>
+{% endblock %}

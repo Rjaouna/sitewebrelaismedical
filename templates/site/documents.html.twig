@@ -1,0 +1,21 @@
+{% extends 'base.html.twig' %}
+{% import 'site/_ui.html.twig' as ui %}
+{% block title %}{{ title }} | Relais Médical{% endblock %}
+{% block description %}{{ intro }}{% endblock %}
+{% block body %}
+    <section class="page-intro">
+        <div class="site-container">
+            {{ ui.breadcrumbs([{name: title}]) }}
+            <h1>{{ title }}</h1>
+            <p>{{ intro }}</p>
+        </div>
+    </section>
+    <section class="section-spacing content-section" aria-label="{{ title }}">
+        <div class="site-container directory-grid">
+            {% for document in documents %}
+                {{ include('site/_document-card.html.twig') }}
+            {% endfor %}
+        </div>
+    </section>
+    {{ include('site/_contact-cta.html.twig') }}
+{% endblock %}

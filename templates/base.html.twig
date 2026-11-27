@@ -1,0 +1,25 @@
+<!doctype html>
+<html lang="fr">
+    <head>
+        <meta charset="utf-8">
+        <meta name="viewport" content="width=device-width, initial-scale=1">
+        <meta name="description" content="{% block description %}Relais Médical accompagne les professionnels de santé avec des équipements hospitaliers et un service technique à Casablanca, au Maroc.{% endblock %}">
+        <meta name="theme-color" content="#f3f9fa">
+        <title>{% block title %}Relais Médical | Équipements pour les professionnels de santé{% endblock %}</title>
+        <link rel="icon" type="image/png" href="{{ asset('images/brand-mark.png') }}">
+        <link rel="preload" href="{{ asset('fonts/manrope.woff2') }}" as="font" type="font/woff2" crossorigin>
+        {% block preloads %}{% endblock %}
+        <link rel="stylesheet" href="{{ asset('lib/bootstrap/bootstrap.min.css') }}">
+        <link rel="stylesheet" href="{{ asset('styles/app.css') }}">
+        {{ importmap('app') }}
+    </head>
+    <body id="accueil">
+        {{ include('site/_icons.html.twig') }}
+        <a class="skip-link" href="#contenu">Aller au contenu</a>
+        {{ include('site/_header.html.twig') }}
+        <main id="contenu">
+            {% block body %}{% endblock %}
+        </main>
+        {{ include('site/_footer.html.twig') }}
+    </body>
+</html>

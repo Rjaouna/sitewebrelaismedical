@@ -1,0 +1,38 @@
+{% extends 'base.html.twig' %}
+{% import 'site/_ui.html.twig' as ui %}
+{% block title %}Service après-vente | Relais Médical{% endblock %}
+{% block body %}
+    <section class="page-intro">
+        <div class="site-container">
+            {{ ui.breadcrumbs([{name: 'Service après-vente'}]) }}
+            <h1>Service après-vente</h1>
+            <p>Nos ingénieurs et techniciens accompagnent vos équipes à chaque étape de l’utilisation de leurs équipements.</p>
+        </div>
+    </section>
+    <section class="section-spacing content-section">
+        <div class="site-container support-inner">
+            <figure class="support-image">
+                <img src="{{ asset('images/room.webp') }}" alt="Illustration d’une chambre de soins équipée d’un lit médicalisé" width="1200" height="800" loading="lazy">
+            </figure>
+            <div class="support-copy">
+                <h2>Notre accompagnement technique</h2>
+                <ul class="support-list">
+                    {% for service in business.services %}
+                        <li>{{ ui.icon('check') }} {{ service }}</li>
+                    {% endfor %}
+                </ul>
+                <a class="btn btn-relais" href="tel:{{ business.phone|replace({' ': ''}) }}">Appeler le {{ business.phone }}</a>
+            </div>
+        </div>
+    </section>
+    <section class="news-band section-spacing content-section" aria-labelledby="support-form-title">
+        <div class="site-container contact-page-grid">
+            <div>
+                <h2 id="support-form-title">Demander une intervention</h2>
+                <p>Indiquez le modèle, l’établissement et le problème rencontré pour orienter votre demande.</p>
+                <a class="text-link" href="mailto:{{ business.email }}">{{ business.email }}</a>
+            </div>
+            {{ include('site/_contact-form.html.twig') }}
+        </div>
+    </section>
+{% endblock %}

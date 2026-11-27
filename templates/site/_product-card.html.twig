@@ -1,0 +1,14 @@
+{% import 'site/_ui.html.twig' as ui %}
+<a class="directory-card product-card" href="{{ product.path }}">
+    <div class="directory-image">
+        {% if product.image %}
+            {{ ui.picture(product.image, decorative: true) }}
+        {% else %}
+            <span class="image-unavailable">Visuel indisponible</span>
+        {% endif %}
+    </div>
+    <div class="directory-label">
+        <h3>{{ product.name }}</h3>
+        <span>Voir la fiche</span>
+    </div>
+</a>

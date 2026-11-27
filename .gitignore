@@ -1,0 +1,7 @@
+/vendor/
+/var/
+/public/assets/
+/.env.local
+/.env.*.local
+/.asset-downloads/
+__pycache__/

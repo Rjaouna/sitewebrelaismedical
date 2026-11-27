@@ -1,0 +1,14 @@
+{% import 'site/_ui.html.twig' as ui %}
+<a class="directory-card" href="{{ category.path }}">
+    <div class="directory-image">
+        {% if category.image %}
+            {{ ui.picture(category.image, decorative: true) }}
+        {% else %}
+            {{ ui.icon('bed') }}
+        {% endif %}
+    </div>
+    <div class="directory-label">
+        <h3>{{ category.name }}</h3>
+        <span>Voir les équipements</span>
+    </div>
+</a>

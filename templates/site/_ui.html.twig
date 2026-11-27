@@ -1,0 +1,32 @@
+{% macro icon(name, class = '') %}
+    <svg class="icon {{ class }}" aria-hidden="true" focusable="false"><use href="#i-{{ name }}"></use></svg>
+{% endmacro %}
+
+{% macro brand() %}
+    <a href="{{ path('site_home') }}" class="brand" aria-label="Relais Médical, accueil">
+        <img src="{{ asset('images/logo-relais-medical.png') }}" alt="" width="2560" height="390">
+    </a>
+{% endmacro %}
+
+{% macro breadcrumbs(links = []) %}
+    <nav class="breadcrumbs" aria-label="Fil d’Ariane">
+        <ol>
+            <li><a href="{{ path('site_home') }}">Accueil</a></li>
+            {% for item in links %}
+                <li>
+                    {% if loop.last %}
+                        <span aria-current="page">{{ item.name }}</span>
+                    {% else %}
+                        <a href="{{ item.path }}">{{ item.name }}</a>
+                    {% endif %}
+                </li>
+            {% endfor %}
+        </ol>
+    </nav>
+{% endmacro %}
+
+{% macro picture(image, class = '', loading = 'lazy', decorative = false) %}
+    {% if image %}
+        <img class="{{ class }}" src="{{ asset(image.src) }}" alt="{{ decorative ? '' : image.alt }}" loading="{{ loading }}" decoding="async">
+    {% endif %}
+{% endmacro %}

@@ -1,0 +1,51 @@
+{% extends 'base.html.twig' %}
+{% import 'site/_ui.html.twig' as ui %}
+{% block title %}À propos | Relais Médical{% endblock %}
+{% block body %}
+    <section class="page-intro">
+        <div class="site-container">
+            {{ ui.breadcrumbs([{name: 'À propos'}]) }}
+            <h1>À propos de Relais Médical</h1>
+            <p>Depuis {{ business.since }}, nous équipons et accompagnons les professionnels de santé au Maroc.</p>
+        </div>
+    </section>
+    <section class="section-spacing content-section">
+        <div class="site-container support-inner">
+            <figure class="support-image">{{ ui.picture(business.aboutImage, '', 'eager') }}</figure>
+            <div class="support-copy">
+                <p class="eyebrow"><span></span> Notre mission</p>
+                <h2>Des solutions au service des soins.</h2>
+                <p>Relais Médical fournit aux établissements de santé des équipements et des solutions médico-techniques adaptés à leurs besoins. Notre équipe intervient du choix du matériel à son installation et à sa maintenance.</p>
+            </div>
+        </div>
+    </section>
+    <section class="news-band section-spacing content-section">
+        <div class="site-container">
+            <div class="section-heading"><h2>Nos activités</h2></div>
+            <div class="activity-grid">
+                <article><h3>Équipements et produits médicaux</h3><p>Sélection et fourniture d’équipements pour les différentes spécialités hospitalières.</p><a class="text-link" href="/nos-specialites/">Découvrir nos spécialités</a></article>
+                <article><h3>Unités médicales mobiles</h3><p>Conception et installation d’ambulances équipées et d’hôpitaux mobiles.</p></article>
+                <article><h3>Aménagement hospitalier</h3><p>Organisation et équipement d’espaces adaptés aux usages des équipes de soins.</p><a class="text-link" href="/realisations/">Voir nos réalisations</a></article>
+                <article><h3>Location médico-technique</h3><p>Solutions de location de matériels et de logiciels pour les besoins temporaires des établissements.</p></article>
+            </div>
+        </div>
+    </section>
+    {% if business.founders is not empty %}
+        <section class="section-spacing content-section">
+            <div class="site-container">
+                <div class="section-heading"><h2>Les fondateurs</h2></div>
+                <div class="founder-grid">
+                    {% for founder in business.founders %}
+                        <article>
+                            {{ ui.picture(founder.image) }}
+                            <h3>{{ founder.name }}</h3>
+                            <p>{{ founder.role == 'Managing Director' ? 'Directeur général' : (founder.role == 'Co-founder' ? 'Cofondateur' : founder.role) }}</p>
+                        </article>
+                    {% endfor %}
+                </div>
+            </div>
+        </section>
+    {% endif %}
+    {{ include('site/_partners.html.twig') }}
+    {{ include('site/_contact-cta.html.twig') }}
+{% endblock %}

@@ -1,0 +1,13 @@
+<form class="contact-form" data-contact-form data-recipient="{{ business.email }}" hidden>
+    <div class="contact-fields">
+        <label>Nom complet <input name="name" autocomplete="name" required maxlength="120"></label>
+        <label>Adresse e-mail <input name="email" type="email" autocomplete="email" required maxlength="160"></label>
+    </div>
+    <label>Établissement <input name="organization" autocomplete="organization" maxlength="140"></label>
+    <label>Objet <input name="subject" value="{{ subject }}" required maxlength="180"></label>
+    <label>Votre demande <textarea name="message" rows="5" required maxlength="2500"></textarea></label>
+    <p class="form-note">Le bouton ouvre votre messagerie avec la demande préremplie.</p>
+    <button type="submit" class="btn btn-relais">Ouvrir ma messagerie</button>
+    <p class="form-note" role="status" data-contact-status></p>
+</form>
+<noscript><p>Vous pouvez nous écrire directement à <a class="text-link" href="mailto:{{ business.email }}">{{ business.email }}</a>.</p></noscript>

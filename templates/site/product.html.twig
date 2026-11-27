@@ -1,0 +1,66 @@
+{% extends 'base.html.twig' %}
+{% import 'site/_ui.html.twig' as ui %}
+{% block title %}{{ product.name }} | Relais Médical{% endblock %}
+{% block description %}{{ product.excerpt ?: ('Fiche équipement Relais Médical. ' ~ product.name) }}{% endblock %}
+{% block body %}
+    <div class="site-container product-page">
+        {{ ui.breadcrumbs([{name: 'Nos spécialités', path: '/nos-specialites/'}]|merge(trail)|merge([{name: product.name}])) }}
+        <article>
+            <div class="product-layout">
+                <div class="product-media" data-gallery>
+                    <figure class="product-image">
+                        {% if product.image %}
+                            <img src="{{ asset(product.image.src) }}" alt="{{ product.image.alt }}" data-gallery-image fetchpriority="high">
+                        {% else %}
+                            <span class="image-unavailable">Visuel indisponible</span>
+                        {% endif %}
+                    </figure>
+                    {% if product.gallery|length > 1 %}
+                        <div class="product-thumbs" aria-label="Vues de l’équipement">
+                            {% for image in product.gallery %}
+                                <a href="{{ asset(image.src) }}" data-gallery-choice aria-label="Afficher la photo {{ loop.index }} de {{ product.name }}" {% if loop.first %}aria-current="true"{% endif %}>
+                                    <img src="{{ asset(image.src) }}" alt="" loading="lazy">
+                                </a>
+                            {% endfor %}
+                        </div>
+                    {% endif %}
+                </div>
+                <div class="product-intro">
+                    {% if trail %}<p class="eyebrow"><span></span> {{ (trail|last).name }}</p>{% endif %}
+                    <h1>{{ product.name }}</h1>
+                    {% if product.sku %}<p class="product-reference">Référence {{ product.sku }}</p>{% endif %}
+                    {% if product.excerpt %}<p>{{ product.excerpt }}</p>{% endif %}
+                    <a class="btn btn-relais" href="/contact/?{{ {objet: 'Demande d’informations – ' ~ product.name}|url_encode }}">Demander des informations</a>
+                </div>
+            </div>
+            {% if product.description or product.features %}
+                <div class="product-description">
+                    {% if product.description %}
+                        <section class="rich-content" aria-labelledby="product-description-title">
+                            <h2 id="product-description-title">Description</h2>
+                            {{ product.description|raw }}
+                        </section>
+                    {% endif %}
+                    {% if product.features %}
+                        <section class="rich-content" aria-labelledby="product-features-title">
+                            <h2 id="product-features-title">Caractéristiques</h2>
+                            {{ product.features|raw }}
+                        </section>
+                    {% endif %}
+                </div>
+            {% endif %}
+        </article>
+    </div>
+    {% if related is not empty %}
+        <section class="news-band section-spacing content-section" aria-labelledby="similar-products">
+            <div class="site-container">
+                <div class="section-heading"><h2 id="similar-products">Dans la même spécialité</h2></div>
+                <div class="directory-grid">
+                    {% for product in related %}
+                        {{ include('site/_product-card.html.twig') }}
+                    {% endfor %}
+                </div>
+            </div>
+        </section>
+    {% endif %}
+{% endblock %}

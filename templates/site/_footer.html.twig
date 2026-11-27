@@ -1,0 +1,25 @@
+{% import 'site/_ui.html.twig' as ui %}
+<footer class="site-footer">
+    <div class="site-container">
+        <div class="footer-main">
+            <div>
+                {{ ui.brand() }}
+                <p class="footer-description">Des équipements au service des professionnels de santé.</p>
+            </div>
+            <nav class="footer-nav" aria-label="Navigation de pied de page">
+                {% for item in menu.desktop %}
+                    <a href="{{ item.path }}">{{ item.name }}</a>
+                {% endfor %}
+            </nav>
+            <address>
+                <span>{{ ui.icon('pin') }} {{ business.address }}</span>
+                <a href="tel:{{ business.phone|replace({' ': ''}) }}">{{ ui.icon('phone') }} {{ business.phone }}</a>
+                <a href="mailto:{{ business.email }}">{{ ui.icon('mail') }} {{ business.email }}</a>
+            </address>
+        </div>
+        <div class="footer-bottom">
+            <p>© {{ 'now'|date('Y') }} Relais Médical</p>
+            <a href="#accueil">Retour en haut</a>
+        </div>
+    </div>
+</footer>

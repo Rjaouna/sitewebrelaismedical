@@ -1,0 +1,37 @@
+{% extends 'base.html.twig' %}
+{% import 'site/_ui.html.twig' as ui %}
+{% set listing = document.kind == 'news' ? {name: 'Actualités et événements', path: news_path} : {name: 'Réalisations', path: '/realisations/'} %}
+{% block title %}{{ document.name }} | Relais Médical{% endblock %}
+{% block description %}{{ document.excerpt ?: document.name }}{% endblock %}
+{% block body %}
+    <article>
+        <header class="page-intro">
+            <div class="site-container">
+                {{ ui.breadcrumbs([listing, {name: document.name}]) }}
+                <h1>{{ document.name }}</h1>
+                {% if document.kind == 'news' %}
+                    <time datetime="{{ document.date }}">{{ document.date|date('d/m/Y') }}</time>
+                {% endif %}
+            </div>
+        </header>
+        <div class="site-container document-body">
+            {% if document.image %}
+                <figure class="document-cover">{{ ui.picture(document.image, '', 'eager') }}</figure>
+            {% endif %}
+            {% if document.description %}
+                <div class="rich-content">{{ document.description|raw }}</div>
+            {% endif %}
+            {% if document.gallery|length > 1 %}
+                <section class="document-photos" aria-labelledby="document-photos-title">
+                    <h2 id="document-photos-title">En images</h2>
+                    <div class="document-gallery">
+                        {% for image in document.gallery|slice(1) %}
+                            <a href="{{ asset(image.src) }}" aria-label="Voir la photo {{ loop.index + 1 }} en grand">{{ ui.picture(image) }}</a>
+                        {% endfor %}
+                    </div>
+                </section>
+            {% endif %}
+            <a class="btn btn-relais section-action" href="{{ listing.path }}">Toutes les {{ document.kind == 'news' ? 'actualités' : 'réalisations' }}</a>
+        </div>
+    </article>
+{% endblock %}

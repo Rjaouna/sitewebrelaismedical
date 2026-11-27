@@ -1,0 +1,14 @@
+{% import 'site/_ui.html.twig' as ui %}
+<section class="contact section-spacing" aria-labelledby="contact-title">
+    <div class="site-container contact-inner">
+        <div>
+            <p class="eyebrow"><span></span> Contact</p>
+            <h2 id="contact-title">Parlons de votre projet.</h2>
+            <p>Un équipement à choisir ou un service à organiser&nbsp;? Échangeons sur vos besoins.</p>
+        </div>
+        <div class="contact-actions">
+            <a class="btn btn-bright" href="/contact/">{{ ui.icon('mail') }} Contacter Relais Médical</a>
+            <a class="contact-phone" href="tel:{{ business.phone|replace({' ': ''}) }}">{{ ui.icon('phone') }} {{ business.phone }}</a>
+        </div>
+    </div>
+</section>

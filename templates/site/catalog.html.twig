@@ -1,0 +1,58 @@
+{% extends 'base.html.twig' %}
+{% import 'site/_ui.html.twig' as ui %}
+{% set title = category ? category.name : 'Nos produits' %}
+{% block title %}{{ title }} | Relais Médical{% endblock %}
+{% block description %}Découvrez les équipements {{ category ? 'de la spécialité ' ~ category.name : 'du catalogue Relais Médical' }}.{% endblock %}
+{% block body %}
+    <section class="page-intro">
+        <div class="site-container">
+            {{ ui.breadcrumbs(category ? [{name: 'Nos spécialités', path: '/nos-specialites/'}]|merge(trail) : [{name: title}]) }}
+            <h1>{{ title }}</h1>
+            {% if category and category.description %}
+                <p>{{ category.description }}</p>
+            {% elseif not category %}
+                <p>Consultez les fiches produits ou recherchez un équipement par son nom ou sa référence.</p>
+            {% endif %}
+        </div>
+    </section>
+    <section class="section-spacing content-section" aria-label="Catalogue de produits">
+        <div class="site-container">
+            {% if children is not empty %}
+                <nav class="category-filters" aria-label="{{ category ? 'Sous-catégories' : 'Spécialités' }}">
+                    {% for child in children %}
+                        <a href="{{ child.path }}">{{ child.name }}</a>
+                    {% endfor %}
+                </nav>
+            {% endif %}
+            <div class="catalog-toolbar">
+                <p>{{ count }} {{ count == 1 ? 'équipement' : 'équipements' }}{% if query %} pour « {{ query }} »{% endif %}</p>
+                <form method="get" action="{{ path }}" class="catalog-search" role="search">
+                    <label class="visually-hidden" for="query">Rechercher un équipement</label>
+                    <input id="query" type="search" name="q" value="{{ query }}" placeholder="Nom ou référence" maxlength="120">
+                    <button class="btn btn-relais" type="submit">Rechercher</button>
+                </form>
+            </div>
+            {% if products is not empty %}
+                <div class="directory-grid">
+                    {% for product in products %}
+                        {{ include('site/_product-card.html.twig') }}
+                    {% endfor %}
+                </div>
+            {% else %}
+                <div class="empty-list">
+                    <h2>{{ query ? 'Aucun résultat' : 'Aucune fiche dans cette rubrique' }}</h2>
+                    <p>{{ query ? 'Essayez un nom plus court ou recherchez dans le catalogue complet.' : 'Notre équipe peut vous renseigner sur les équipements disponibles dans cette spécialité.' }}</p>
+                    <a class="btn btn-relais" href="{{ query ? '/boutique/' : '/contact/' }}">{{ query ? 'Voir le catalogue' : 'Contacter Relais Médical' }}</a>
+                </div>
+            {% endif %}
+            {% if totalPages > 1 %}
+                <nav class="pagination-nav" aria-label="Pages du catalogue">
+                    {% for number in 1..totalPages %}
+                        {% set params = query ? {q: query, page: number} : {page: number} %}
+                        <a href="{{ path }}?{{ params|url_encode }}" aria-label="Page {{ number }}" {% if number == page %}aria-current="page"{% endif %}>{{ number }}</a>
+                    {% endfor %}
+                </nav>
+            {% endif %}
+        </div>
+    </section>
+{% endblock %}

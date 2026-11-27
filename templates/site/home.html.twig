@@ -1,0 +1,111 @@
+{% extends 'base.html.twig' %}
+{% import 'site/_ui.html.twig' as ui %}
+
+{% block preloads %}
+    <link rel="preload" href="{{ asset('images/bed-assembled.webp') }}" as="image" fetchpriority="high">
+{% endblock %}
+
+{% block body %}
+    <section class="hero" aria-labelledby="hero-title">
+        <div class="site-container hero-inner">
+            <div class="hero-copy">
+                <p class="eyebrow"><span></span> Équipement médical professionnel</p>
+                <h1 id="hero-title">Le soin, jusque<br class="d-none d-lg-inline"> dans les <em>détails.</em></h1>
+                <p class="hero-lead">Des équipements hospitaliers et un accompagnement technique pour les professionnels de santé au Maroc.</p>
+                <div class="hero-actions">
+                    <a class="btn btn-relais" href="/nos-specialites/">Découvrir nos spécialités</a>
+                    <a class="hero-secondary" href="#experience">{{ ui.icon('play') }} Voir le lit en action</a>
+                </div>
+            </div>
+            <figure class="hero-visual">
+                <div class="hero-image">
+                    <img src="{{ asset('images/bed-assembled.webp') }}" alt="Lit médicalisé électrique blanc avec matelas turquoise, support de perfusion et potence" width="1448" height="1086" fetchpriority="high">
+                </div>
+                <figcaption>{{ ui.icon('bed') }} <span>Lit médicalisé électrique</span></figcaption>
+            </figure>
+        </div>
+    </section>
+
+    <div class="service-strip" aria-label="Domaines d’accompagnement">
+        <div class="site-container service-strip-inner">
+            <div>{{ ui.icon('bed') }} <span>Équipements hospitaliers</span></div>
+            <div>{{ ui.icon('message') }} <span>Conseil aux établissements</span></div>
+            <div>{{ ui.icon('tools') }} <span>Assistance technique</span></div>
+        </div>
+    </div>
+
+    {{ include('site/_assembly.html.twig') }}
+
+    <section id="equipements" class="catalog section-spacing" aria-labelledby="catalog-title">
+        <div class="site-container">
+            <div class="section-heading">
+                <div>
+                    <p class="eyebrow"><span></span> Nos spécialités</p>
+                    <h2 id="catalog-title">Équiper chaque service.</h2>
+                </div>
+                <a class="text-link" href="/boutique/">Voir tous les produits</a>
+            </div>
+            <div class="directory-grid directory-grid--categories">
+                {% for category in specialties %}
+                    {{ include('site/_category-card.html.twig') }}
+                {% endfor %}
+            </div>
+        </div>
+    </section>
+
+    <section id="services" class="support section-spacing" aria-labelledby="services-title">
+        <div class="site-container support-inner">
+            <figure class="support-image">
+                <img src="{{ asset('images/room.webp') }}" alt="Illustration d’une chambre de soins lumineuse équipée d’un lit médicalisé" width="1200" height="800" loading="lazy">
+            </figure>
+            <div class="support-copy">
+                <p class="eyebrow"><span></span> Service après-vente</p>
+                <h2 id="services-title">À vos côtés après l’installation.</h2>
+                <p>Nos équipes accompagnent les établissements dans la mise en service et l’entretien de leurs équipements.</p>
+                <ul class="support-list">
+                    <li>{{ ui.icon('check') }} Installation et mise en service</li>
+                    <li>{{ ui.icon('check') }} Formation des équipes</li>
+                    <li>{{ ui.icon('check') }} Maintenance et interventions techniques</li>
+                </ul>
+                <a class="btn btn-relais" href="/service-apres-vente/">Découvrir le service après-vente</a>
+            </div>
+        </div>
+    </section>
+
+    <section class="section-spacing" aria-labelledby="projects-title">
+        <div class="site-container">
+            <div class="section-heading">
+                <div>
+                    <p class="eyebrow"><span></span> Sur le terrain</p>
+                    <h2 id="projects-title">Nos réalisations.</h2>
+                </div>
+                <a class="text-link" href="/realisations/">Toutes les réalisations</a>
+            </div>
+            <div class="directory-grid">
+                {% for document in projects %}
+                    {{ include('site/_document-card.html.twig') }}
+                {% endfor %}
+            </div>
+        </div>
+    </section>
+
+    <section class="news-band section-spacing" aria-labelledby="news-title">
+        <div class="site-container">
+            <div class="section-heading">
+                <div>
+                    <p class="eyebrow"><span></span> Vie de l’entreprise</p>
+                    <h2 id="news-title">Actualités et événements.</h2>
+                </div>
+                <a class="text-link" href="{{ news_path }}">Toutes les actualités</a>
+            </div>
+            <div class="directory-grid">
+                {% for document in news %}
+                    {{ include('site/_document-card.html.twig') }}
+                {% endfor %}
+            </div>
+        </div>
+    </section>
+
+    {{ include('site/_partners.html.twig') }}
+    {{ include('site/_contact-cta.html.twig') }}
+{% endblock %}
