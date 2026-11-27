@@ -1,5 +1,6 @@
 const chapterStarts = [0, 0.15, 0.35, 0.55, 0.75, 0.98];
 const stageWidth = 1448;
+
 function drawPiece(piece, ratio) {
     const [a, b, x, d, e, y, g, h] = piece.projection;
     const t = piece.travel;
@@ -21,6 +22,7 @@ function prepareScene(root, pin, images, gsap, ScrollTrigger) {
     const buttons = [...root.querySelectorAll('[data-jump]')];
     const progressBar = root.querySelector('[data-progress]');
     const progressFill = root.querySelector('[data-progress-fill]');
+    const demoButton = root.querySelector('[data-demo]');
     let current = 0;
 
     const update = (progress) => {
@@ -31,7 +33,6 @@ function prepareScene(root, pin, images, gsap, ScrollTrigger) {
             return;
         }
 
-        const focusWasInChapter = chapters[current].contains(document.activeElement);
         chapters[current].classList.remove('is-current');
         chapters[current].setAttribute('aria-hidden', 'true');
         chapters[current].inert = true;
@@ -42,10 +43,7 @@ function prepareScene(root, pin, images, gsap, ScrollTrigger) {
         chapters[current].removeAttribute('aria-hidden');
         chapters[current].inert = false;
         buttons[current].setAttribute('aria-current', 'step');
-
-        if (focusWasInChapter) {
-            buttons[current].focus({ preventScroll: true });
-        }
+        root.classList.toggle('is-assembled', current === chapters.length - 1);
     };
 
     const timeline = gsap.timeline({
@@ -93,16 +91,53 @@ function prepareScene(root, pin, images, gsap, ScrollTrigger) {
     });
 
     const controls = new AbortController();
+    const listener = { signal: controls.signal };
+    let demo;
+    const seek = (progress, behavior) => {
+        const offset = (trigger.end - trigger.start) * progress;
+        window.scrollTo({ top: trigger.start + offset + 1, behavior });
+    };
+    const stopDemo = () => {
+        demo?.kill();
+        demo = undefined;
+        demoButton.setAttribute('aria-pressed', 'false');
+    };
+
     buttons.forEach((button) => {
         button.addEventListener('click', () => {
-            const offset = (trigger.end - trigger.start) * Number(button.dataset.jump);
-            window.scrollTo({ top: trigger.start + offset + 1, behavior: 'smooth' });
-        }, { signal: controls.signal });
+            stopDemo();
+            seek(Number(button.dataset.jump), 'smooth');
+        }, listener);
     });
+    demoButton.addEventListener('click', () => {
+        if (demo) {
+            stopDemo();
+            return;
+        }
+        const playback = { progress: 0 };
+        seek(0, 'auto');
+        demoButton.setAttribute('aria-pressed', 'true');
+        demo = gsap.to(playback, {
+            progress: Number(buttons.at(-1).dataset.jump),
+            duration: 4,
+            ease: 'none',
+            onUpdate: () => seek(playback.progress, 'auto'),
+            onComplete: stopDemo,
+        });
+    }, listener);
+    for (const event of ['wheel', 'touchmove']) {
+        window.addEventListener(event, stopDemo, { ...listener, passive: true });
+    }
+    window.addEventListener('keydown', (event) => {
+        if (['ArrowDown', 'ArrowUp', 'PageDown', 'PageUp', 'Home', 'End'].includes(event.key)) {
+            stopDemo();
+        }
+    }, listener);
 
     ScrollTrigger.refresh();
 
     return () => {
+        stopDemo();
         controls.abort();
         resize.disconnect();
         images.forEach((image) => image.style.removeProperty('transform'));
@@ -112,7 +147,10 @@ function prepareScene(root, pin, images, gsap, ScrollTrigger) {
 }
 
 export function mountAssembly(root) {
-    const motion = window.matchMedia('(prefers-reduced-motion: no-preference) and (min-height: 440px)');
+    const motion = window.matchMedia(
+        '(prefers-reduced-motion: no-preference) and (min-width: 861px) and (min-height: 640px), ' +
+        '(prefers-reduced-motion: no-preference) and (max-width: 860px) and (min-height: 740px)',
+    );
     if (navigator.connection?.saveData || (navigator.hardwareConcurrency && navigator.hardwareConcurrency <= 2)) {
         return;
     }
