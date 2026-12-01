@@ -8,11 +8,12 @@ Depuis la racine du projet, avec PHP 8.2 ou supérieur et Composer.
 
 ```powershell
 composer install
+php bin/console relais:images:build
 php bin/console asset-map:compile
-php -S 127.0.0.1:8026 -t public
+php -d upload_max_filesize=36M -d post_max_size=38M -S 127.0.0.1:8026 -t public
 ```
 
-Ouvrir [l’accueil local](http://127.0.0.1:8026/). Relancer la compilation après toute modification dans `assets/`. Sur un serveur web, utiliser `public/` comme racine et compiler les ressources en environnement de production.
+Ouvrir [l’accueil local](http://127.0.0.1:8026/). Relancer la compilation après toute modification dans `assets/`. Sur un serveur web, utiliser `public/` comme racine et compiler les ressources en environnement de production. Définir `RELAIS_PUBLIC_ORIGIN` sur l’origine HTTPS retenue pour les URLs canoniques et le sitemap. Le mode développement indique aux moteurs de recherche de ne pas indexer l’aperçu.
 
 ## Contenu repris de WordPress
 
@@ -24,6 +25,7 @@ Le contenu généré se trouve dans `config/site-content.json` et les images opt
 
 ```powershell
 python scripts/import-wordpress.py 'C:/Users/wedigitall/Downloads/jaouna_relaisme.sql' --uploads 'F:/relais medical site web/relaismedical.com/wp-content/uploads' --uploads-zip 'F:/relais medical/wp-content.zip'
+php bin/console relais:images:build
 php bin/console asset-map:compile
 ```
 
@@ -32,8 +34,28 @@ php bin/console asset-map:compile
 - Ouvrir `/admin/`. Pour la première installation locale, le formulaire utilise le code du fichier `var/installation-admin.txt` s’il a été généré. Une fois le premier compte créé, le site retire le fichier et désactive ce formulaire.
 - On peut aussi créer un administrateur avec la commande interactive `php bin/console app:admin:create`. Le mot de passe est saisi de façon masquée. Aucun compte ni mot de passe par défaut n’est livré.
 - Le back-office gère les articles, les publications, les comptes clients, les demandes de devis, les médias et les contenus éditables. Les modifications s’enregistrent par AJAX.
-- Le catalogue importé sert de base. Les modifications persistent dans SQLite et suivent les URL existantes. Les visiteurs voient les fiches sans tarif. Pour un client connecté, le prix HT correspond au coût de base HT multiplié par `1 + taux de marge / 100`, arrondi à deux décimales. Un article sans coût de base reste sur devis. Les devis conservent les prix et la devise au moment de la demande.
+- Dans **Site internet → Contenu des pages**, choisir une page, puis ouvrir le bloc à modifier. **Éléments communs** regroupe le menu, le pied de page et les textes partagés. **Site internet → Partenaires** gère les logos et leur ordre sur l’accueil et la page À propos.
+- Les résumés, descriptions et textes éditoriaux utilisent un éditeur visuel. Symfony filtre la mise en forme avant publication. Pour reconstruire la bibliothèque locale de l’éditeur, exécuter `npm ci --prefix scripts/editor`, `npm run build --prefix scripts/editor`, puis `php bin/console asset-map:compile`.
+- Le catalogue importé sert de base. Les modifications persistent dans SQLite et suivent les URL existantes. Les visiteurs voient les fiches sans tarif. Le geste commercial du client est déduit du prix catalogue HT. La remise produit s’applique ensuite sur ce montant HT, puis la TVA est calculée sur le prix final.
+- Le panier dirige les articles tarifés vers **Commandes** et les références sans prix validé vers **Demandes de devis**. Dans une demande, saisir le prix unitaire HT de chaque ligne pour envoyer une offre. Le client peut accepter cette offre dans **Mon compte**. La commande reprend la devise, la TVA et les prix convenus.
+- Les commandes suivent les étapes Reçue, Confirmée, En préparation, Expédiée et Livrée. Les changements sont datés et visibles dans le suivi client.
 - PHP doit disposer de PDO SQLite et Fileinfo. Par défaut, la base est `var/relais-commerce.sqlite` et les médias importés sont dans `var/media/`. Conserver et sauvegarder ces données au déploiement. La variable `RELAIS_COMMERCE_DB` permet d’utiliser un autre chemin de base hors du répertoire public.
+- Après la sauvegarde, exécuter `php bin/console relais:commerce:migrate --env=prod` pour appliquer la migration et vérifier l’intégrité SQLite.
+- L’inscription contrôle d’abord si l’ICE est déjà lié à une demande ou à un compte. Si l’inscription est possible, les informations publiques de l’établissement sont affichées en lecture seule avant la saisie des accès. PHP doit disposer de cURL pour contacter le [fournisseur des fiches publiques](https://annuairesocietes.ma/llms.txt).
+- Les demandes apparaissent dans **Comptes clients** avec le statut **En attente**. Dans **Examiner**, contrôler la fiche avec [SIMPL Recherche Entreprise](https://r-entreprise.tax.gov.ma/rechercheentreprise/), saisir le taux du geste commercial, puis choisir **Valider le compte**.
+
+### Jeu de données commercial de démonstration
+
+La commande suivante installe un jeu de démonstration cohérent : cinq zones commerciales, quinze comptes professionnels et trois à six commandes par compte, ainsi que des devis à différents stades. Elle conserve le catalogue, les contenus éditoriaux et les administrateurs, mais **remplace les comptes clients, les zones, les commandes, les devis et leurs journaux associés**. Sauvegarder la base avant toute utilisation sur un environnement existant.
+
+```powershell
+php bin/console relais:commerce:migrate --env=prod --no-interaction
+php bin/console app:fixtures:commerce-demo --force --password='Un-mot-de-passe-solide-de-12-caracteres-minimum' --seed=20261129 --env=prod --no-interaction
+php bin/console cache:clear --env=prod --no-debug
+php bin/console asset-map:compile --env=prod --no-debug
+```
+
+Utiliser d’abord `--dry-run` pour contrôler l’opération sans modifier la base. Le mot de passe fourni est attribué aux quinze comptes de démonstration : il doit être remplacé avant tout accès public. Les commandes et les devis peuvent ensuite être exportés individuellement depuis leur liste au format PDF.
 
 ## Visuels et animation
 

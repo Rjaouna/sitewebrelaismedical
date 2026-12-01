@@ -1,0 +1,51 @@
+{% import 'site/_ui.html.twig' as ui %}
+<section class="account-profile" id="mes-coordonnees" aria-labelledby="profile-title">
+    <details class="commerce-card account-profile-card" data-profile-panel>
+        <summary>
+            <span class="account-icon">{{ ui.icon('account') }}</span>
+            <span>
+                <span class="account-profile-title" id="profile-title">Mes coordonnées</span>
+                <span class="account-profile-hint">Informations de contact et adresses de livraison</span>
+            </span>
+            {{ ui.icon('chevron', 'account-profile-arrow') }}
+        </summary>
+        <div class="account-profile-content">
+            <p class="account-profile-welcome" data-profile-welcome{% if profile.onboarding_at %} hidden{% endif %}>Complétez vos coordonnées pour faciliter le traitement de vos commandes et de vos livraisons.</p>
+            <form class="account-form" data-profile-form action="{{ path('commerce_profile_api') }}" method="post">
+                <div class="row g-3">
+                    <label class="col-md-6">Raison sociale <input value="{{ profile.company }}" readonly></label>
+                    <label class="col-md-6">E-mail professionnel <input value="{{ profile.email }}" readonly></label>
+                    <label class="col-md-6">ICE <input value="{{ profile.ice|default('—') }}" readonly></label>
+                    <label class="col-md-6">Registre du commerce <input value="{{ profile.details.registration_number|default('—') }}" readonly></label>
+                    <label class="col-md-6">Nom du contact <input name="name" value="{{ profile.name }}" autocomplete="name" maxlength="150" required></label>
+                    <label class="col-md-6">Téléphone <input type="tel" name="phone" value="{{ profile.contact.phone|default('') }}" autocomplete="tel" maxlength="35"></label>
+                </div>
+                {% for type, addressGroup in {'': ['Adresse principale', 'billing'], 'shipping_': ['Adresse de livraison', 'shipping']} %}
+                    {% if type %}
+                        <label class="d-flex flex-row align-items-center gap-2">
+                            <input class="form-check-input w-auto" type="checkbox" name="same_address">
+                            Utiliser l’adresse principale pour la livraison
+                        </label>
+                    {% endif %}
+                    <fieldset class="row g-3" {% if type %}data-shipping-address{% endif %}>
+                        <legend class="h6">{{ addressGroup[0] }}</legend>
+                        {% for field in [
+                            ['address', 'Rue et numéro', 250, 'street-address'], ['city', 'Ville', 100, 'address-level2'],
+                            ['postal', 'Code postal', 20, 'postal-code'], ['country', 'Pays', 100, 'country-name'],
+                        ] %}
+                            {% set name = field[0] %}
+                            <label class="{{ name == 'address' ? 'col-12' : 'col-md-4' }}">{{ field[1] }}
+                                <input name="{{ type ~ name }}" value="{{ attribute(profile.contact, type ~ name)|default('') }}" maxlength="{{ field[2] }}" autocomplete="{{ addressGroup[1] ~ ' ' ~ field[3] }}">
+                            </label>
+                        {% endfor %}
+                    </fieldset>
+                {% endfor %}
+                <div class="d-flex flex-wrap gap-2">
+                    <button type="submit" class="btn btn-relais">Enregistrer mes coordonnées</button>
+                    <button type="button" class="btn shop-outline" data-profile-skip{% if profile.onboarding_at %} hidden{% endif %}>Compléter plus tard</button>
+                </div>
+                <p role="status" data-profile-status></p>
+            </form>
+        </div>
+    </details>
+</section>

@@ -1,49 +1,34 @@
+{% extends 'admin/base.html.twig' %}
 {% import 'site/_ui.html.twig' as ui %}
-<!doctype html>
-<html lang="fr">
-<head>
-    <meta charset="utf-8">
-    <meta name="viewport" content="width=device-width, initial-scale=1">
-    <title>Administration | Relais Médical</title>
-    <link rel="icon" href="{{ asset('images/brand-mark.png') }}">
-    <link rel="stylesheet" href="{{ asset('styles/admin.css') }}">
-    {{ importmap('app') }}
-</head>
-<body>
+{% block scripts %}{{ importmap('app') }}{% endblock %}
+{% block body %}
+    <a class="admin-skip-link" href="#admin-main">Aller au contenu</a>
     {{ include('site/_icons.html.twig') }}
-    <div class="admin-shell" data-admin data-token="{{ token }}">
+    {{ include('admin/_icons.html.twig') }}
+    <div class="admin-shell" data-admin data-token="{{ token }}" data-modules="{{ modules|join(',') }}" data-chart-script="{{ asset('lib/chartjs/chart.umd.min.js') }}" data-zone-map="{{ asset('images/commercial-zones.webp') }}">
         <aside class="admin-sidebar">
-            <a class="admin-brand" href="#overview"><img src="{{ asset('images/brand-mark.png') }}" alt="" width="36" height="36"><span>Relais Médical<small>Administration</small></span></a>
-            <nav aria-label="Administration" class="admin-nav">
-                {% for item in [
-                    {key: 'overview', name: 'Vue d’ensemble', icon: 'layers'},
-                    {key: 'products', name: 'Catalogue', icon: 'box'},
-                    {key: 'clients', name: 'Comptes clients', icon: 'account'},
-                    {key: 'quotes', name: 'Demandes de devis', icon: 'document'},
-                    {key: 'documents', name: 'Publications', icon: 'message'},
-                    {key: 'media', name: 'Médiathèque', icon: 'image'},
-                    {key: 'settings', name: 'Contenus et identité', icon: 'sliders'},
-                ] %}
-                    <a href="#{{ item.key }}" data-section="{{ item.key }}">{{ ui.icon(item.icon) }} {{ item.name }}</a>
-                {% endfor %}
-            </nav>
-            <div class="admin-sidebar-bottom"><a href="/">Voir le site</a><a href="{{ path('commerce_account') }}">Mon compte</a></div>
+            <div class="admin-sidebar-heading">
+                <a class="admin-brand" href="#overview"><span class="admin-brand-mark"><img src="{{ asset('images/brand-mark.png') }}" alt="" width="28" height="28"></span><span>Relais Médical<small>Administration</small></span></a>
+                <button class="admin-menu-toggle admin-secondary" type="button" data-admin-menu-toggle aria-controls="admin-navigation" aria-expanded="false">{{ ui.icon('menu') }} Menu</button>
+            </div>
+            {{ include('admin/_navigation.html.twig') }}
+            <div class="admin-sidebar-bottom"><a href="/">{{ ui.icon('arrow-right') }} Voir le site</a><a href="{{ path('commerce_account') }}">{{ ui.icon('account') }} Mon compte</a></div>
         </aside>
-        <main class="admin-workspace" id="admin-main">
-            <header class="admin-top"><span>Relais Médical</span><span class="admin-profile">{{ ui.icon('account') }} {{ name }}</span></header>
+        <main class="admin-workspace" id="admin-main" tabindex="-1">
+            <header class="admin-top">
+                <nav aria-label="Fil d’Ariane"><a href="#overview">Administration</a> {{ ui.icon('chevron') }} <span data-admin-crumb aria-current="page">Tableau de bord</span></nav>
+                <span class="admin-profile"><span>{{ ui.icon('account') }}</span>{{ name }}</span>
+            </header>
             <div class="admin-main-inner">
-                <div class="admin-page-heading"><div><h1 data-admin-title>Vue d’ensemble</h1><p data-admin-description></p></div><button type="button" class="admin-primary" data-admin-create hidden></button></div>
+                <div class="admin-page-heading">
+                    <div><h1 data-admin-title>Tableau de bord</h1><p data-admin-description></p></div>
+                    <button type="button" class="admin-primary" data-admin-create hidden>{{ ui.icon('plus') }} <span data-admin-create-label></span></button>
+                </div>
                 <div class="admin-toast" data-admin-notice role="status" hidden></div>
                 <div data-admin-content aria-busy="true"><p class="admin-card">Chargement des données…</p></div>
             </div>
         </main>
-        <dialog class="admin-dialog" data-admin-dialog>
-            <form data-admin-editor>
-                <header><div><h2 data-editor-title></h2><p data-editor-description></p></div><button type="button" class="admin-icon-button" data-editor-close aria-label="Fermer">{{ ui.icon('close') }}</button></header>
-                <div class="admin-dialog-body" data-editor-fields></div>
-                <footer><p class="admin-error" role="alert" data-editor-error></p><div><button type="button" class="admin-secondary" data-editor-close>Annuler</button><button type="submit" class="admin-primary" data-editor-save>Enregistrer</button></div></footer>
-            </form>
-        </dialog>
+        {{ include('admin/_dialog.html.twig') }}
+        <div class="admin-action-tooltip" role="tooltip" data-admin-tooltip hidden></div>
     </div>
-</body>
-</html>
+{% endblock %}

@@ -1,0 +1,9 @@
+{% import 'site/_ui.html.twig' as ui %}
+{% set image = brand.image ?? brand.gallery[0] ?? null %}
+{% if image %}
+    {% set tag = linked ? 'a' : 'span' %}
+    <{{ tag }} class="product-brand-logo"{% if linked %} href="{{ brand.path }}"{% endif %} data-product-brand>
+        {{ ui.picture({src: image.src, alt: brand.name}, loading: linked ? 'eager' : 'lazy', sizes: '76px') }}
+        <span class="product-brand-tooltip" aria-hidden="true">{{ brand.name }}</span>
+    </{{ tag }}>
+{% endif %}

@@ -355,7 +355,7 @@
       "description": ""
     },
     "/categorie-produit/208/": {
-      "name": "?",
+      "name": "Catégorie héritée 208",
       "path": "/categorie-produit/208/",
       "parent": null,
       "image": null,
@@ -1672,9 +1672,9 @@
     "/produit/canule-optique-7starscope/": {
       "name": "Canule optique 7StarScope",
       "path": "/produit/canule-optique-7starscope/",
-      "excerpt": "Aiguilles avec tube intégré pour une administration pratique d'anesthésie locale, par exemple lors d'injections guidées par fluoroscopie.",
+      "excerpt": "Canule optique 7StarScope du catalogue Gestion de la douleur. Contactez Relais Médical pour obtenir la documentation de cette référence.",
       "description": "",
-      "features": "Aiguilles avec tube intégré pour une administration pratique d'anesthésie locale, par exemple lors d'injections guidées par fluoroscopie.",
+      "features": "",
       "sku": "",
       "categories": [
         "/categorie-produit/gestion-de-la-douleur/"

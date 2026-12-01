@@ -3,23 +3,33 @@
     <head>
         <meta charset="utf-8">
         <meta name="viewport" content="width=device-width, initial-scale=1">
-        <meta name="description" content="{% block description %}Relais Médical accompagne les professionnels de santé avec des équipements hospitaliers et un service technique à Casablanca, au Maroc.{% endblock %}">
+        {% if seo is defined %}
+            <meta name="description" content="{{ seo.description }}">
+            {% if seo.canonical %}<link rel="canonical" href="{{ seo.canonical }}">{% endif %}
+            {% if not seo.indexable %}<meta name="robots" content="noindex, follow">{% endif %}
+            {% if seo.structured %}<script type="application/ld+json">{{ seo.structured|json_encode(constant('JSON_HEX_TAG') b-or constant('JSON_UNESCAPED_UNICODE'))|raw }}</script>{% endif %}
+        {% else %}
+            <meta name="robots" content="noindex, nofollow">
+        {% endif %}
         <meta name="theme-color" content="#f3f9fa">
-        <title>{% block title %}Relais Médical | Équipements pour les professionnels de santé{% endblock %}</title>
-        <link rel="icon" type="image/png" href="{{ asset('images/brand-mark.png') }}">
-        <link rel="preload" href="{{ asset('fonts/manrope.woff2') }}" as="font" type="font/woff2" crossorigin>
+        <title>{% block title %}{{ seo.title|default(settings.seo_title) }}{% endblock %}</title>
+        <link rel="icon" href="{{ asset(settings.favicon) }}">
+        <link rel="preload" href="{{ asset('fonts/inter-latin-variable.woff2') }}" as="font" type="font/woff2" crossorigin>
         {% block preloads %}{% endblock %}
-        <link rel="stylesheet" href="{{ asset('lib/bootstrap/bootstrap.min.css') }}">
+        <link rel="stylesheet" href="{{ asset('lib/bootstrap/bootstrap.site.min.css') }}">
+        <link rel="stylesheet" href="{{ asset('styles/design-system/typography.css') }}">
+        <link rel="stylesheet" href="{{ asset('styles/design-system/theme.css') }}">
         <link rel="stylesheet" href="{{ asset('styles/app.css') }}">
         <link rel="stylesheet" href="{{ asset('styles/commerce.css') }}">
-        <style>:root { --site-font: {{ settings.font }}, system-ui, sans-serif; --primary: {{ settings.primary }}; --accent: {{ settings.accent }}; --bed-accent: {{ settings.display_accent }}; }</style>
+        {% block page_styles %}{% endblock %}
+        <style>:root { --primary: {{ theme.primary }}; --accent: {{ settings.accent }}; --bed-accent: {{ theme.display_accent }}; }</style>
         {{ importmap('app') }}
     </head>
     <body id="accueil"{% if commerce_token %} data-commerce-token="{{ commerce_token }}"{% endif %}>
         {{ include('site/_icons.html.twig') }}
         <a class="skip-link" href="#contenu">Aller au contenu</a>
-        {% block header %}{{ include('site/_header.html.twig') }}{% endblock %}
-        <main id="contenu">
+        {% block header %}{{ include('site/_commerce-header.html.twig') }}{% endblock %}
+        <main id="contenu" tabindex="-1">
             {% block body %}{% endblock %}
         </main>
         {{ include('site/_footer.html.twig') }}

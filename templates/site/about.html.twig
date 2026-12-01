@@ -1,51 +1,76 @@
 {% extends 'base.html.twig' %}
 {% import 'site/_ui.html.twig' as ui %}
-{% block title %}À propos | Relais Médical{% endblock %}
+{% set cover = business.aboutImage %}
+{% set coverVariants = image_srcset(cover.src) %}
+{% set coverSizes = '(max-width: 760px) 92vw, (max-width: 1440px) 47vw, 655px' %}
+
+{% block preloads %}
+    <link rel="preload" as="image" href="{{ asset(cover.src) }}"{% if coverVariants %} imagesrcset="{{ coverVariants }}" imagesizes="{{ coverSizes }}"{% endif %} fetchpriority="high">
+{% endblock %}
+{% block page_styles %}<link rel="stylesheet" href="{{ asset('styles/about.css') }}">{% endblock %}
+
 {% block body %}
-    <section class="page-intro">
+    <section class="about-hero" aria-labelledby="about-title">
         <div class="site-container">
-            {{ ui.breadcrumbs([{name: 'À propos'}]) }}
-            <h1>{{ settings.about_title }}</h1>
-            <p>{{ settings.about_intro }}</p>
-        </div>
-    </section>
-    <section class="section-spacing content-section">
-        <div class="site-container support-inner">
-            <figure class="support-image">{{ ui.picture(business.aboutImage, '', 'eager') }}</figure>
-            <div class="support-copy">
-                <p class="eyebrow"><span></span> Notre mission</p>
-                <h2>{{ settings.about_mission }}</h2>
-                <p>{{ settings.about_mission_text }}</p>
+            {{ ui.breadcrumbs(seo.breadcrumbs) }}
+            <div class="about-hero-layout">
+                <div>
+                    <p class="about-kicker">{{ ui.icon('pin') }} Casablanca, Maroc</p>
+                    <h1 id="about-title">{{ settings.about_title }}</h1>
+                    <p class="about-lead rm-body-lg">{{ settings.about_intro|editorial_inline(settings.about_intro_html) }}</p>
+                    <div class="about-actions">
+                        <a class="btn btn-relais" href="#activites">Découvrir nos activités</a>
+                        <a class="text-link" href="/realisations/">Voir nos réalisations</a>
+                    </div>
+                </div>
+                <figure class="about-hero-image">
+                    <img src="{{ asset(cover.src) }}"{% if coverVariants %} srcset="{{ coverVariants }}" sizes="{{ coverSizes }}"{% endif %} alt="Une soignante règle le lit médicalisé dans une chambre de soins" fetchpriority="high">
+                </figure>
             </div>
         </div>
     </section>
-    <section class="news-band section-spacing content-section">
+
+    <section class="site-container about-mission" aria-labelledby="about-mission-title">
+        <div>
+            <p class="about-kicker">Notre mission</p>
+            <h2 id="about-mission-title">{{ settings.about_mission }}</h2>
+        </div>
+        <p>{{ settings.about_mission_text|editorial_inline(settings.about_mission_text_html) }}</p>
+    </section>
+
+    <section class="about-activities" id="activites" aria-labelledby="about-activities-title">
         <div class="site-container">
-            <div class="section-heading"><h2>{{ settings.about_activities }}</h2></div>
-            <div class="activity-grid">
-                <article><h3>{{ settings.about_activity_1_title }}</h3><p>{{ settings.about_activity_1_text }}</p><a class="text-link" href="/nos-specialites/">Découvrir nos spécialités</a></article>
-                <article><h3>{{ settings.about_activity_2_title }}</h3><p>{{ settings.about_activity_2_text }}</p></article>
-                <article><h3>{{ settings.about_activity_3_title }}</h3><p>{{ settings.about_activity_3_text }}</p><a class="text-link" href="/realisations/">Voir nos réalisations</a></article>
-                <article><h3>{{ settings.about_activity_4_title }}</h3><p>{{ settings.about_activity_4_text }}</p></article>
+            <h2 id="about-activities-title">{{ settings.about_activities }}</h2>
+            <div class="about-activity-grid">
+                {% for activity in [{icon: 'bed', path: '/nos-specialites/', link: 'Découvrir nos spécialités'}, {icon: 'transfer'}, {icon: 'layers'}, {icon: 'box'}] %}
+                    {% set key = 'about_activity_' ~ loop.index ~ '_' %}
+                    <article>
+                        <span class="about-icon">{{ ui.icon(activity.icon) }}</span>
+                        <h3>{{ settings[key ~ 'title'] }}</h3>
+                        <p>{{ settings[key ~ 'text']|editorial_inline(settings[key ~ 'text_html']) }}</p>
+                        {% if activity.path is defined %}<a class="text-link" href="{{ activity.path }}">{{ activity.link }}</a>{% endif %}
+                    </article>
+                {% endfor %}
             </div>
         </div>
     </section>
-    {% if business.founders is not empty %}
-        <section class="section-spacing content-section">
-            <div class="site-container">
-                <div class="section-heading"><h2>Les fondateurs</h2></div>
-                <div class="founder-grid">
-                    {% for founder in business.founders %}
-                        <article>
-                            {{ ui.picture(founder.image) }}
+
+    {% if business.founders %}
+        <section class="site-container about-founders" aria-labelledby="about-founders-title">
+            <h2 id="about-founders-title">Les fondateurs</h2>
+            <div class="about-founders-grid">
+                {% for founder in business.founders %}
+                    <article>
+                        {{ ui.picture(founder.image, decorative: true, sizes: '(max-width: 480px) 112px, 180px') }}
+                        <div>
                             <h3>{{ founder.name }}</h3>
                             <p>{{ founder.role == 'Managing Director' ? 'Directeur général' : (founder.role == 'Co-founder' ? 'Cofondateur' : founder.role) }}</p>
-                        </article>
-                    {% endfor %}
-                </div>
+                        </div>
+                    </article>
+                {% endfor %}
             </div>
         </section>
     {% endif %}
-    {{ include('site/_partners.html.twig') }}
+    {% if business.partners %}<div class="about-partners">{{ include('site/_partners.html.twig') }}</div>{% endif %}
     {{ include('site/_contact-cta.html.twig') }}
 {% endblock %}

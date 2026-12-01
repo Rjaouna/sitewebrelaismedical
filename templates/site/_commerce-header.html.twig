@@ -1,5 +1,5 @@
-{% import 'site/_ui.html.twig' as ui %}
-<header class="shop-header" data-header>
+{% macro masthead(business, settings, account, basket_count) %}
+    {% import 'site/_ui.html.twig' as ui %}
     <div class="shop-utility">
         <div class="site-container">
             <span>{{ ui.icon('tools') }} Assistance aux établissements de santé</span>
@@ -17,15 +17,44 @@
         </form>
         <div class="shop-account-links">
             <a href="{{ path('commerce_account') }}">{{ ui.icon('account') }} <span><strong>Mon compte</strong><small>{{ account ? 'Espace professionnel' : 'Se connecter' }}</small></span></a>
-            <a href="{{ path('commerce_basket') }}">{{ ui.icon('basket') }} <span><strong>Mon panier</strong><small><span data-basket-count>{{ basket_count }}</span> article(s)</small></span></a>
+            {% set basket_label = basket_count ~ (basket_count == 1 ? ' article' : ' articles') %}
+            <a class="shop-basket-link" href="{{ path('commerce_basket') }}" data-basket-link>
+                <span class="shop-basket-icon">
+                    {{ ui.icon('basket') }}
+                    <span class="shop-basket-badge" data-basket-badge aria-hidden="true"{% if not basket_count %} hidden{% endif %}>{{ basket_count > 99 ? '99+' : basket_count }}</span>
+                </span>
+                <span><strong>Mon panier</strong> <small data-basket-count>{{ basket_label }}</small></span>
+            </a>
         </div>
     </div>
-    <nav class="site-container shop-universes" aria-label="Univers du catalogue">
-        <a class="shop-universe-all" href="/nos-specialites/">{{ ui.icon('menu') }} Nos univers</a>
-        {% for item in menu.desktop %}
-            {% if item.path == '/nos-specialites/' %}
-                {% for category in item.children %}<a href="{{ category.path }}">{{ category.name }}</a>{% endfor %}
-            {% endif %}
-        {% endfor %}
+{% endmacro %}
+
+{% macro navigation(menu, active_path, settings) %}
+    {% import 'site/_ui.html.twig' as ui %}
+    <nav class="site-container shop-universes" aria-label="Navigation principale">
+        {% set specialties = menu.desktop|filter(item => item.path == '/nos-specialites/')|first %}
+        {% if specialties %}
+            {{ include('site/_specialties_menu.html.twig', {item: specialties, active_path, settings, label: 'Nos univers', shop: true}, with_context: false) }}
+        {% endif %}
+        <div class="shop-nav-links">
+            {% for item in menu.desktop %}
+                {% if item.path != '/nos-specialites/' %}
+                    {% if item.path == '/contact/' %}
+                        <span class="shop-nav-contact-slot">
+                            <a class="shop-nav-contact" href="{{ item.path }}"{% if item.path == active_path %} aria-current="page"{% endif %}>{{ ui.icon('mail') }} {{ item.name }}</a>
+                        </span>
+                    {% else %}
+                        <a href="{{ item.path }}"{% if item.path == active_path %} aria-current="page"{% elseif item.path == '/realisations/' and active_path starts with '/portfolio/' %} aria-current="location"{% endif %}>{{ item.name }}</a>
+                    {% endif %}
+                {% endif %}
+            {% endfor %}
+        </div>
     </nav>
+{% endmacro %}
+
+<header class="shop-header shop-header--masthead">
+    {{ _self.masthead(business, settings, account, basket_count) }}
 </header>
+<div class="shop-header shop-header--dock" data-header>
+    {{ _self.navigation(menu, active_path, settings) }}
+</div>

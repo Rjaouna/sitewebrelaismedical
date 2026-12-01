@@ -1,22 +1,25 @@
 {% extends 'base.html.twig' %}
 {% import 'site/_ui.html.twig' as ui %}
-{% block title %}{{ product.name }} | Relais Médical{% endblock %}
-{% block description %}{{ product.excerpt ?: ('Fiche équipement Relais Médical. ' ~ product.name) }}{% endblock %}
-{% block header %}{{ include('site/_commerce-header.html.twig') }}{% endblock %}
+{% set images = product.gallery ?: (product.image ? [product.image] : []) %}
+{% set primaryVariants = images ? image_srcset(images[0].src) : '' %}
+{% set pictureSizes = '(max-width: 820px) 90vw, 56vw' %}
+{% block preloads %}
+    {% if images %}
+        <link rel="preload" as="image" href="{{ asset(images[0].src) }}"{% if primaryVariants %} imagesrcset="{{ primaryVariants }}" imagesizes="{{ pictureSizes }}"{% endif %} fetchpriority="high">
+    {% endif %}
+{% endblock %}
 {% block body %}
-    {% set images = product.gallery ?: (product.image ? [product.image] : []) %}
     {% set documents = product.files ?? [] %}
     {% set highlights = product.highlights ?? [] %}
     {% set availability = product.availability ?? 'request' %}
-    {% set quote_path = '/contact/?' ~ {objet: 'Demande de devis · ' ~ product.name}|url_encode %}
     <div class="site-container shop-product">
-        {{ ui.breadcrumbs(trail|merge([{name: product.name}])) }}
+        {{ ui.breadcrumbs(seo.breadcrumbs) }}
         <article>
             <div class="shop-product-grid">
                 <div class="shop-product-gallery" data-product-gallery>
                     <figure class="shop-product-image">
                         {% if images %}
-                            <img src="{{ asset(images[0].src) }}" alt="{{ images[0].alt }}" data-product-photo fetchpriority="high">
+                            <img src="{{ asset(images[0].src) }}"{% if primaryVariants %} srcset="{{ primaryVariants }}" sizes="{{ pictureSizes }}"{% endif %} alt="{{ images[0].alt|default(product.name) }}" data-product-photo fetchpriority="high">
                             {% if images|length > 1 %}
                                 <button class="gallery-control gallery-back" type="button" data-direction="-1" aria-label="Photo précédente">{{ ui.icon('chevron') }}</button>
                                 <button class="gallery-control gallery-forward" type="button" data-direction="1" aria-label="Photo suivante">{{ ui.icon('chevron') }}</button>
@@ -30,16 +33,16 @@
                         {% endif %}
                     </figure>
                     {% if images|length > 1 %}
-                        <div class="shop-thumbnails" aria-label="Vues du produit">
+                        <div class="shop-thumbnails" role="group" aria-label="Vues du produit">
                             {% for image in images %}
-                                <button type="button" data-product-thumb data-src="{{ asset(image.src) }}" data-alt="{{ image.alt }}" aria-label="Afficher la photo {{ loop.index }}" {% if loop.first %}aria-current="true"{% endif %}>
-                                    <img src="{{ asset(image.src) }}" alt="" loading="lazy">
+                                <button type="button" data-product-thumb data-src="{{ asset(image.src) }}" data-srcset="{{ image_srcset(image.src) }}" data-alt="{{ image.alt|default(product.name) }}" aria-label="Afficher la photo {{ loop.index }}" {% if loop.first %}aria-current="true"{% endif %}>
+                                    <img src="{{ image_preview(image.src) ?? asset(image.src) }}" alt="" loading="lazy" decoding="async">
                                 </button>
                             {% endfor %}
                         </div>
                     {% endif %}
                     {% if images %}
-                        <dialog class="shop-zoom" data-zoom-dialog>
+                        <dialog class="shop-zoom" aria-label="Photo agrandie du produit" data-zoom-dialog>
                             <form method="dialog"><button class="gallery-control" aria-label="Fermer">{{ ui.icon('close') }}</button></form>
                             <img alt="" data-zoom-image>
                         </dialog>
@@ -51,16 +54,35 @@
                         <span class="product-stock product-stock--{{ availability }}">{{ availability == 'available' ? 'Disponible' : (availability == 'unavailable' ? 'Indisponible' : 'Sur demande') }}</span>
                     </div>
                     <h1>{{ product.name }}</h1>
-                    {% if product.excerpt %}<p class="product-lead">{{ product.excerpt }}</p>{% endif %}
-                    {% if price is not null %}
-                        <p class="shop-price" data-professional-price>{{ ui.money(price, settings.currency) }} <small>HT</small></p>
+                    {{ include('site/_product-brand.html.twig', {brand: product_brands[product.brand ?? ''] ?? null, linked: true}, with_context: false) }}
+                    {% if product.excerpt %}<p class="product-lead">{{ product.excerpt|editorial_inline(product.excerpt_html|default(null)) }}</p>{% endif %}
+                    {% if pricing %}
+                        <div class="shop-pricing" data-professional-price>
+                            {% if pricing.reference_ttc is not null %}
+                                <div class="shop-price-references">
+                                    <span class="shop-regular-price">Prix catalogue <s>{{ ui.money(pricing.reference_ttc, settings.currency) }}&nbsp;TTC</s></span>
+                                    {% if pricing.client_discount %}
+                                        <span class="shop-discount shop-client-discount">Geste commercial −{{ ui.percentage(pricing.client_discount) }}</span>
+                                    {% endif %}
+                                    {% if pricing.discount %}
+                                        <span class="shop-discount shop-product-discount">Remise produit −{{ ui.percentage(pricing.discount) }}</span>
+                                    {% endif %}
+                                </div>
+                            {% endif %}
+                            <div class="shop-price-values">
+                                <p class="shop-price rm-price">{{ ui.money(pricing.current, settings.currency) }} <small>HT</small></p>
+                                <p class="shop-price-ttc">{% if pricing.reference_ttc is not null %}<span>Prix client </span>{% endif %}<strong>{{ ui.money(pricing.current_ttc, settings.currency) }}&nbsp;TTC</strong></p>
+                            </div>
+                            <p class="shop-price-tax">TVA {{ ui.percentage(pricing.tax_rate) }} incluse</p>
+                        </div>
                     {% elseif account %}
                         <p class="shop-price-message">{{ ui.icon('document') }} Tarif personnalisé sur devis</p>
                     {% else %}
                         <p class="shop-price-message">{{ ui.icon('account') }} Tarifs réservés aux professionnels connectés</p>
                     {% endif %}
-                    {% if account %}
-                        <form class="shop-buy" data-basket-add data-product="{{ product.path }}">
+                    {% if account.role|default(null) == 'client' %}
+                        {% set purchase_intent = pricing ? (settings.orders_enabled == '1' ? 'order' : 'basket') : (settings.quotes_enabled == '1' ? 'quote' : 'basket') %}
+                        <form class="shop-buy" data-basket-add data-product="{{ product.path }}" method="post">
                             <div class="shop-buy-row">
                                 <div class="quantity-control">
                                     <button type="button" data-quantity="-1" aria-label="Réduire la quantité">−</button>
@@ -68,15 +90,19 @@
                                     <input id="product-quantity" type="number" name="quantity" value="1" min="1" max="999" required>
                                     <button type="button" data-quantity="1" aria-label="Augmenter la quantité">+</button>
                                 </div>
-                                <button type="submit" class="btn btn-relais" name="intent" value="basket">{{ ui.icon('basket') }} Ajouter au panier</button>
+                                <button type="submit" class="btn btn-relais" name="intent" value="{{ purchase_intent }}">
+                                    {{ ui.icon(purchase_intent == 'quote' ? 'document' : 'basket') }}
+                                    {{ purchase_intent == 'order' ? 'Commander' : (purchase_intent == 'quote' ? 'Demander un devis' : 'Ajouter au panier') }}
+                                </button>
                             </div>
-                            <button type="submit" class="btn shop-outline" name="intent" value="quote">{{ ui.icon('document') }} Demander un devis</button>
+                            {% if purchase_intent != 'basket' %}
+                                <button type="submit" class="btn shop-outline" name="intent" value="basket">{{ ui.icon('basket') }} Ajouter au panier</button>
+                            {% endif %}
                             <p class="shop-status" role="status" data-shop-status></p>
                         </form>
-                    {% else %}
+                    {% elseif not account %}
                         <div class="shop-buy">
-                            <a class="btn btn-relais" href="{{ path('commerce_account', {retour: product.path}) }}">{{ ui.icon('account') }} Se connecter pour voir le tarif</a>
-                            <a class="btn shop-outline" href="{{ quote_path }}">{{ ui.icon('document') }} Demander un devis</a>
+                            <a class="btn btn-relais" href="{{ path('commerce_account', {retour: product.path}) }}">{{ ui.icon('account') }} Se connecter pour commander ou demander un devis</a>
                         </div>
                     {% endif %}
                     <ul class="shop-services">
@@ -105,7 +131,7 @@
                     {% if product.description %}
                         {{ product.description|raw }}
                     {% elseif product.excerpt %}
-                        <p>{{ product.excerpt }}</p>
+                        <p>{{ product.excerpt|editorial_inline(product.excerpt_html|default(null)) }}</p>
                     {% else %}
                         <p>Notre équipe vous renseigne sur la configuration et les équipements compatibles avec ce modèle.</p>
                     {% endif %}

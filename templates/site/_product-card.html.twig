@@ -1,17 +1,30 @@
 {% import 'site/_ui.html.twig' as ui %}
-<a class="directory-card product-card" href="{{ product.path }}">
+{% set catalog_card = catalog_card|default(false) %}
+{% set featured = featured|default(false) %}
+{% set price = product_prices[product.path] ?? null %}
+<a class="directory-card product-card{{ catalog_card ? ' catalog-card' : '' }}" href="{{ product.path }}">
+    {{ include('site/_product-brand.html.twig', {brand: product_brands[product.brand ?? ''] ?? null, linked: false}, with_context: false) }}
     <div class="directory-image">
         {% if product.image %}
-            {{ ui.picture(product.image, decorative: true) }}
+            {% if featured %}
+                {{ ui.picture(product.image, loading: 'eager', decorative: true, sizes: '(max-width: 680px) 94vw, 46vw') }}
+            {% else %}
+                {{ ui.picture(product.image, decorative: true) }}
+            {% endif %}
         {% else %}
             <span class="image-unavailable">Visuel indisponible</span>
         {% endif %}
     </div>
     <div class="directory-label">
+        {% if catalog_card and product.sku %}<span class="catalog-card-reference">Réf. {{ product.sku }}</span>{% endif %}
         <h3>{{ product.name }}</h3>
-        {% if product_prices[product.path] is defined %}
-            <span class="related-price">{{ ui.money(product_prices[product.path], settings.currency) }} HT</span>
-        {% else %}
+        {% if featured and product.excerpt %}
+            <p class="catalog-card-description">{{ product.excerpt }}</p>
+        {% endif %}
+        {% if price is not null %}<span class="related-price">{{ ui.money(price, settings.currency) }} HT</span>{% endif %}
+        {% if catalog_card %}
+            <span class="catalog-card-cta">Voir la fiche {{ ui.icon('arrow-right') }}</span>
+        {% elseif price is null %}
             <span>Voir la fiche</span>
         {% endif %}
     </div>

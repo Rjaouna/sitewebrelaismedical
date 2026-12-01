@@ -1,5 +1,6 @@
 const chapterStarts = [0, 0.15, 0.35, 0.55, 0.75, 0.98];
 const stageWidth = 1448;
+const assembledHoldDistance = 1200;
 
 function drawPiece(piece, ratio) {
     const [a, b, x, d, e, y, g, h] = piece.projection;
@@ -21,12 +22,10 @@ function prepareScene(root, pin, images, gsap, ScrollTrigger) {
     const chapters = [...root.querySelectorAll('[data-chapter]')];
     const buttons = [...root.querySelectorAll('[data-jump]')];
     const progressBar = root.querySelector('[data-progress]');
-    const progressFill = root.querySelector('[data-progress-fill]');
     const demoButton = root.querySelector('[data-demo]');
     let current = 0;
 
     const update = (progress) => {
-        progressFill.style.transform = `scaleX(${progress})`;
         progressBar.setAttribute('aria-valuenow', String(Math.round(progress * 100)));
         const active = chapterStarts.findLastIndex((start) => progress >= start);
         if (active === current) {
@@ -81,20 +80,27 @@ function prepareScene(root, pin, images, gsap, ScrollTrigger) {
     resize.observe(stage);
     fitStage();
 
+    const motionDistance = ({ start, end }) => end - start - assembledHoldDistance;
+    const syncTimeline = (scroll) => {
+        const distance = motionDistance(scroll);
+        const traveled = scroll.progress * (scroll.end - scroll.start);
+        timeline.progress(Math.min(1, traveled / distance));
+    };
+
     const trigger = ScrollTrigger.create({
         trigger: pin,
-        animation: timeline,
         start: () => `top top+=${Math.round(header.getBoundingClientRect().height)}`,
-        end: () => `+=${Math.round(pin.getBoundingClientRect().height * 3)}`,
+        end: () => `+=${Math.round(pin.getBoundingClientRect().height * 3) + assembledHoldDistance}`,
         pin: true,
-        scrub: true,
+        onUpdate: syncTimeline,
+        onRefresh: syncTimeline,
     });
 
     const controls = new AbortController();
     const listener = { signal: controls.signal };
     let demo;
     const seek = (progress, behavior) => {
-        const offset = (trigger.end - trigger.start) * progress;
+        const offset = motionDistance(trigger) * progress;
         window.scrollTo({ top: trigger.start + offset + 1, behavior });
     };
     const stopDemo = () => {
@@ -203,7 +209,7 @@ export function mountAssembly(root) {
                 preload.disconnect();
                 enable();
             }
-        }, { rootMargin: '900px 0px' });
+        });
         preload.observe(root);
     } else {
         enable();

@@ -1,0 +1,19 @@
+{% import 'site/_ui.html.twig' as ui %}
+<dialog class="admin-dialog modal-dialog modal-fullscreen" data-admin-dialog aria-labelledby="admin-dialog-title">
+    <form class="modal-content" data-admin-editor>
+        <header class="admin-dialog-header">
+            <div class="admin-dialog-symbol" data-editor-symbol>{{ ui.icon('sliders') }}</div>
+            <div>
+                <div class="admin-dialog-title-row">
+                    <h2 data-editor-title id="admin-dialog-title"></h2>
+                    <span class="admin-tag" data-editor-account-badge hidden>Client professionnel</span>
+                    <span class="admin-sales-status" data-editor-sales-status hidden></span>
+                </div>
+                <p data-editor-description></p>
+            </div>
+            <button type="button" class="admin-icon-button" data-editor-close aria-label="Fermer">{{ ui.icon('close') }}</button>
+        </header>
+        <div class="admin-dialog-body" data-editor-fields></div>
+        <footer class="admin-dialog-footer"><p class="admin-error" role="alert" data-editor-error></p><div><button type="button" class="admin-secondary" data-editor-close>Annuler</button><button type="submit" class="admin-primary" data-editor-save>Enregistrer</button></div></footer>
+    </form>
+</dialog>

@@ -1,12 +1,11 @@
 {% extends 'base.html.twig' %}
 {% import 'site/_ui.html.twig' as ui %}
-{% block title %}Service après-vente | Relais Médical{% endblock %}
 {% block body %}
     <section class="page-intro">
         <div class="site-container">
-            {{ ui.breadcrumbs([{name: 'Service après-vente'}]) }}
+            {{ ui.breadcrumbs(seo.breadcrumbs) }}
             <h1>{{ settings.support_page_title }}</h1>
-            <p>{{ settings.support_page_intro }}</p>
+            <p>{{ settings.support_page_intro|editorial_inline(settings.support_page_intro_html) }}</p>
         </div>
     </section>
     <section class="section-spacing content-section">
@@ -29,7 +28,7 @@
         <div class="site-container contact-page-grid">
             <div>
                 <h2 id="support-form-title">{{ settings.support_request_title }}</h2>
-                <p>{{ settings.support_request_text }}</p>
+                <p>{{ settings.support_request_text|editorial_inline(settings.support_request_text_html) }}</p>
                 <a class="text-link" href="mailto:{{ business.email }}">{{ business.email }}</a>
             </div>
             {{ include('site/_contact-form.html.twig') }}

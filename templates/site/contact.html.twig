@@ -1,12 +1,11 @@
 {% extends 'base.html.twig' %}
 {% import 'site/_ui.html.twig' as ui %}
-{% block title %}Contactez-nous | Relais Médical{% endblock %}
 {% block body %}
     <section class="page-intro">
         <div class="site-container">
-            {{ ui.breadcrumbs([{name: 'Contact'}]) }}
+            {{ ui.breadcrumbs(seo.breadcrumbs) }}
             <h1>{{ settings.contact_page_title }}</h1>
-            <p>{{ settings.contact_page_intro }}</p>
+            <p>{{ settings.contact_page_intro|editorial_inline(settings.contact_page_intro_html) }}</p>
         </div>
     </section>
     <section class="section-spacing content-section">

@@ -1,0 +1,9 @@
+Cache Symfony existant réutilisé pour le scénario isolé.
+OK migration du schéma historique, date, marge, données ICE et badge ancien
+OK protection transactionnelle contre les doublons ICE ou e-mail, sans création partielle
+Base et journal de test var/audit-efe4069e2f5d4ecf9401d8e7991e337e.*
+Invoke-WebRequest: F:\Site web relais medical\tests\audit-commerce.ps1:47
+Line |
+  47 |      Invoke-WebRequest "$origin$Path" -WebSession $Session -SkipHttpEr …
+     |      ~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~
+     | Une tentative d’accès à un socket de manière interdite par ses autorisations d’accès a été tentée.

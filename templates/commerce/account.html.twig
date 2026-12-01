@@ -1,40 +1,150 @@
 {% extends 'base.html.twig' %}
 {% import 'site/_ui.html.twig' as ui %}
 {% block title %}Espace professionnel | Relais Médical{% endblock %}
-{% block header %}{{ include('site/_commerce-header.html.twig') }}{% endblock %}
 {% block body %}
-    <div class="site-container commerce-page">
+    <div class="site-container commerce-page{{ profile ? ' account-dashboard' : '' }}">
         {% if account %}
-            <div class="commerce-page-heading">
-                <div><p class="eyebrow">Espace professionnel</p><h1>Bonjour, {{ account.name }}</h1><p>{{ account.company }}</p></div>
+            <div class="commerce-page-heading account-dashboard-heading">
+                <div><p class="eyebrow">Espace professionnel</p><h1>Bonjour, <span data-profile-name>{{ account.name }}</span></h1><p>{{ account.company }}</p></div>
                 <div class="commerce-page-actions">
                     {% if account.role == 'admin' %}<a href="{{ path('back_office') }}" class="btn btn-relais">Ouvrir le back-office</a>{% endif %}
                     <form action="{{ path('commerce_logout') }}" method="post"><input name="token" type="hidden" value="{{ commerce_token }}"><button type="submit" class="btn shop-outline">Se déconnecter</button></form>
                 </div>
             </div>
-            <section class="commerce-card" aria-labelledby="my-quotes">
-                <h2 id="my-quotes">Mes demandes de devis</h2>
-                {% set statuses = {new: 'Reçue', processing: 'En cours', closed: 'Traitée'} %}
-                {% for quote in quotes %}
-                    <details class="quote-history">
-                        <summary><strong>Demande n°{{ quote.id }}</strong> <span>{{ quote.created|date('d/m/Y') }}</span> <span class="product-stock">{{ statuses[quote.status] }}</span></summary>
-                        <ul>{% for line in quote.lines %}<li>{{ line.quantity }} × {{ line.name }}</li>{% endfor %}</ul>
-                        {% if quote.message %}<p>{{ quote.message }}</p>{% endif %}
-                    </details>
-                {% else %}
-                    <p>Vos demandes de devis envoyées depuis le panier apparaîtront ici.</p>
-                {% endfor %}
-            </section>
+            {% if profile %}
+                <section class="account-overview" aria-label="Votre compte">
+                    <section class="account-tile account-tile--margin" aria-labelledby="account-margin-title">
+                        <div class="account-tile-heading">
+                            <span class="account-icon">{{ ui.icon('layers') }}</span>
+                            <h2 id="account-margin-title">Votre geste commercial</h2>
+                        </div>
+                        {% if client_discount is not null %}
+                            <strong class="account-tile-value" data-account-margin>{% if client_discount %}−{% endif %}{{ ui.percentage(client_discount) }}</strong>
+                            <p>Remise déduite du prix catalogue HT.</p>
+                        {% else %}
+                            <p>Votre tarif est à confirmer sur devis.</p>
+                        {% endif %}
+                        {{ ui.icon('chart-growth', 'account-tile-chart') }}
+                    </section>
+                    <a class="account-tile" href="#mes-commandes">
+                        <span class="account-icon">{{ ui.icon('box') }}</span>
+                        <span class="account-tile-label">Mes commandes</span>
+                        <strong class="account-tile-value" data-account-orders>{{ orders|length }}</strong>
+                        <span class="account-tile-arrow">{{ ui.icon('arrow-right') }}</span>
+                    </a>
+                    <a class="account-tile" href="#mes-devis">
+                        <span class="account-icon">{{ ui.icon('document') }}</span>
+                        <span class="account-tile-label">Mes demandes de devis</span>
+                        <strong class="account-tile-value" data-account-quotes>{{ quotes|length }}</strong>
+                        <span class="account-tile-arrow">{{ ui.icon('arrow-right') }}</span>
+                    </a>
+                    <a class="account-tile" href="#mes-coordonnees" data-profile-link>
+                        <span class="account-icon">{{ ui.icon('account') }}</span>
+                        <span class="account-tile-label">Mes coordonnées</span>
+                        <strong class="account-tile-contact">{{ profile.email }}</strong>
+                        <span class="account-tile-arrow">{{ ui.icon('arrow-right') }}</span>
+                    </a>
+                </section>
+            {% endif %}
+            {% set selected_order = opened_order in orders|column('id') ? opened_order : (orders|first).id|default(null) %}
+            {% set selected_quote = opened_quote in quotes|column('id') ? opened_quote : (quotes|first).id|default(null) %}
+            <div class="account-panels">
+                {% if profile %}
+                    <section class="commerce-card account-history" id="mes-commandes" aria-labelledby="my-orders" tabindex="-1">
+                        <h2 id="my-orders"><span class="account-icon">{{ ui.icon('box') }}</span> Mes commandes</h2>
+                        {% set step_icons = {new: 'check', confirmed: 'check', preparing: 'config', shipped: 'truck', fulfilled: 'check-circle', cancelled: 'close'} %}
+                        {% for order in orders %}
+                            <details class="quote-history" name="account-orders" id="commande-{{ order.id }}"{% if selected_order == order.id %} open{% endif %}>
+                                <summary>
+                                    <strong>Commande n°{{ order.id }}</strong>
+                                    <time datetime="{{ order.created_at|date('Y-m-d', 'Africa/Casablanca') }}">{{ order.created_at|date('d/m/Y', 'Africa/Casablanca') }}</time>
+                                    <span class="account-status account-status--{{ order.status }}">{{ order.status_label }}</span>
+                                </summary>
+                                <div class="account-history-detail">
+                                    <ol class="order-timeline" aria-label="Suivi de la commande">
+                                        {% for step in order.timeline %}
+                                            <li data-state="{{ step.state }}"{% if step.state == 'current' %} aria-current="step"{% endif %}>
+                                                <span class="order-step-icon order-step-icon--{{ step.status }}">{{ ui.icon(step_icons[step.status]) }}</span>
+                                                <strong>{{ step.label }}</strong>
+                                                {% if step.at %}<time datetime="{{ step.at|date('c', 'Africa/Casablanca') }}"><span>{{ step.at|date('d/m', 'Africa/Casablanca') }} à</span> <span>{{ step.at|date('H:i', 'Africa/Casablanca') }}</span></time>{% endif %}
+                                            </li>
+                                        {% endfor %}
+                                    </ol>
+                                    {% if order.quote_id %}<p class="order-origin">Issue du devis <a href="{{ path('commerce_account', {devis: order.quote_id}) }}#devis-{{ order.quote_id }}">n°{{ order.quote_id }}</a></p>{% endif %}
+                                    <ul class="account-history-lines">{% for line in order.lines %}<li>{{ line.quantity }} × {{ line.name }}</li>{% endfor %}</ul>
+                                    {% if order.quote_id or settings.prices_visible == '1' %}
+                                        <p class="order-total"><span>{{ ui.money(order.total, order.currency) }} HT</span><span aria-hidden="true">•</span><strong>{{ ui.money(order.total + order.tax, order.currency) }} TTC</strong></p>
+                                    {% endif %}
+                                </div>
+                            </details>
+                        {% else %}
+                            <p class="account-empty">Aucune commande pour le moment.</p>
+                            <a class="account-text-link" href="{{ path('site_page', {path: 'boutique/'}) }}">Voir le catalogue {{ ui.icon('arrow-right') }}</a>
+                        {% endfor %}
+                    </section>
+                {% endif %}
+                <section class="commerce-card account-history" id="mes-devis" aria-labelledby="my-quotes" tabindex="-1">
+                    <h2 id="my-quotes"><span class="account-icon">{{ ui.icon('document') }}</span> Mes demandes de devis</h2>
+                    {% for quote in quotes %}
+                        <details class="quote-history" name="account-quotes" id="devis-{{ quote.id }}"{% if selected_quote == quote.id %} open{% endif %}>
+                            <summary>
+                                <strong>Demande n°{{ quote.id }}</strong>
+                                <time datetime="{{ quote.created|date('Y-m-d', 'Africa/Casablanca') }}">{{ quote.created|date('d/m/Y', 'Africa/Casablanca') }}</time>
+                                <span class="account-status account-status--{{ quote.status }}">{{ quote.status_label }}</span>
+                            </summary>
+                            <div class="account-history-detail">
+                                {% if quote.lines %}<ul class="account-history-lines">{% for line in quote.lines %}<li>{{ line.quantity }} × {{ line.name }}</li>{% endfor %}</ul>{% endif %}
+                                {% if quote.message %}<p class="quote-note">{{ quote.message }}</p>{% endif %}
+                                {% if quote.offer %}
+                                    {% set single_unit = quote.offer.lines|length == 1 and (quote.offer.lines|first).quantity == 1 %}
+                                    <div class="account-quote-offer">
+                                        <div class="quote-offer-body{{ quote.image is defined ? ' quote-offer-body--illustrated' : '' }}">
+                                            {% if quote.image is defined %}
+                                                <div class="quote-offer-photo">{{ ui.picture(quote.image, decorative: true, sizes: '104px') }}</div>
+                                            {% endif %}
+                                            <div class="quote-offer-content">
+                                                <h3><span class="account-icon">{{ ui.icon('document') }}</span> Offre de Relais Médical</h3>
+                                                {% if quote.offer.message %}<p class="quote-note">{{ quote.offer.message }}</p>{% endif %}
+                                                <ul class="quote-offer-lines">
+                                                    {% for line in quote.offer.lines %}
+                                                        <li><span>{{ line.quantity }} × {{ line.name }}</span>{% if not single_unit %}<strong>{{ ui.money(line.unit, quote.offer.currency) }} HT / unité</strong>{% endif %}</li>
+                                                    {% endfor %}
+                                                </ul>
+                                                <p class="quote-offer-total"><span><b>{{ ui.money(quote.offer.total, quote.offer.currency) }} HT</b>{{ single_unit ? ' / unité' : '' }}</span><strong>{{ ui.money(quote.offer.total + quote.offer.tax, quote.offer.currency) }} TTC</strong></p>
+                                            </div>
+                                        </div>
+                                        {% if quote.order_id %}
+                                            <a class="account-text-link quote-order-link" href="{{ path('commerce_account', {commande: quote.order_id}) }}#commande-{{ quote.order_id }}">Suivre la commande n°{{ quote.order_id }} {{ ui.icon('arrow-right') }}</a>
+                                        {% elseif quote.status == 'offered' and profile and settings.orders_enabled == '1' %}
+                                            <form data-accept-quote data-offer-version="{{ quote.offer_version }}" method="post" action="{{ path('commerce_accept_quote', {id: quote.id}) }}">
+                                                <button class="btn btn-relais" type="submit">{{ ui.icon('basket') }} Accepter et commander</button>
+                                                <p role="status"></p>
+                                            </form>
+                                        {% endif %}
+                                    </div>
+                                {% endif %}
+                            </div>
+                        </details>
+                    {% else %}
+                        <p class="account-empty">Aucune demande de devis pour le moment.</p>
+                        <a class="account-text-link" href="{{ path('commerce_basket') }}">Ouvrir mon panier {{ ui.icon('arrow-right') }}</a>
+                    {% endfor %}
+                </section>
+            </div>
+            {% if profile %}{{ include('commerce/_profile.html.twig') }}{% endif %}
         {% else %}
             <div class="account-layout">
                 <div class="account-intro">
                     <p class="eyebrow">Espace professionnel</p>
                     <h1>Vos équipements et vos tarifs.</h1>
                     <p>Retrouvez vos conditions tarifaires et suivez les demandes adressées à Relais Médical pour votre établissement.</p>
-                    <a class="text-link" href="/contact/?objet=Ouverture%20de%20compte%20professionnel">Demander un compte professionnel</a>
+                    {% if settings.registration_open == '1' %}<a class="btn btn-relais" href="{{ path('commerce_register') }}">{{ ui.icon('account') }} Créer un compte professionnel</a>{% endif %}
                 </div>
                 <form class="commerce-card account-form" method="post" action="{{ path('commerce_account') }}">
                     <h2>Se connecter</h2>
+                    {% for message in app.flashes('registration') %}
+                        <p class="commerce-success" role="status">{{ message }}</p>
+                    {% endfor %}
                     {% if error %}<p class="commerce-error" role="alert">{{ error }}</p>{% endif %}
                     <input type="hidden" name="token" value="{{ login_token }}">
                     <input type="hidden" name="return" value="{{ return }}">

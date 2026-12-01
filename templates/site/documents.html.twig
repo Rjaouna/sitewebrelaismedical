@@ -1,16 +1,15 @@
 {% extends 'base.html.twig' %}
 {% import 'site/_ui.html.twig' as ui %}
-{% block title %}{{ title }} | Relais Médical{% endblock %}
-{% block description %}{{ intro }}{% endblock %}
 {% block body %}
     <section class="page-intro">
         <div class="site-container">
-            {{ ui.breadcrumbs([{name: title}]) }}
-            <h1>{{ title }}</h1>
-            <p>{{ intro }}</p>
+            {{ ui.breadcrumbs(seo.breadcrumbs) }}
+            <h1>{{ settings.news_page_title }}</h1>
+            <p>{{ settings.news_page_intro|editorial_inline(settings.news_page_intro_html) }}</p>
         </div>
     </section>
-    <section class="section-spacing content-section" aria-label="{{ title }}">
+    <section class="section-spacing content-section" aria-labelledby="publications-title">
+        <h2 class="visually-hidden" id="publications-title">Publications</h2>
         <div class="site-container directory-grid">
             {% for document in documents %}
                 {{ include('site/_document-card.html.twig') }}

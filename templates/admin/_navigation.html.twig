@@ -1,0 +1,20 @@
+{% import 'site/_ui.html.twig' as ui %}
+<nav id="admin-navigation" aria-label="Administration" class="admin-nav">
+    {% for label, items in {
+        'Vue générale': [['overview', 'Tableau de bord', 'bars']],
+        'Commercial': [['clients', 'Clients pro', 'account'], ['pending', 'Inscriptions', 'inbox'], ['orders', 'Commandes', 'basket'], ['quotes', 'Devis', 'document'], ['zones', 'Zones commerciales', 'pin']],
+        'Catalogue': [['products', 'Produits', 'box'], ['categories', 'Catégories', 'layers'], ['brands', 'Marques', 'building'], ['media', 'Médiathèque', 'image']],
+        'Site internet': [['site-content', 'Contenu des pages', 'layers'], ['pages', 'Pages CMS', 'document'], ['documents', 'Publications', 'message'], ['partners', 'Partenaires', 'building']],
+        'Administration': [['admins', 'Administrateurs', 'shield'], ['activity', 'Journal d’activité', 'scroll'], ['settings', 'Paramètres', 'sliders']],
+    } %}
+        {% set visible = items|filter(item => item[0] in modules) %}
+        {% if visible %}
+            <div class="admin-nav-group">
+                <p>{{ label }}</p>
+                {% for item in visible %}
+                    <a href="#{{ item[0] }}" data-section="{{ item[0] }}">{{ ui.icon(item[2]) }} <span>{{ item[1] }}</span>{% if item[0] == 'pending' %}<span class="admin-tag" data-pending-count hidden></span>{% endif %}</a>
+                {% endfor %}
+            </div>
+        {% endif %}
+    {% endfor %}
+</nav>

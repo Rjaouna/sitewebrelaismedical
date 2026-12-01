@@ -28,6 +28,16 @@ final class Fields
         return (int) $whole * 100 + (int) str_pad($fraction, 2, '0');
     }
 
+    public static function ice(mixed $value): string
+    {
+        $value = preg_replace('/[\s\p{Zs}]+/u', '', self::text($value, 30));
+        if (!is_string($value) || !preg_match('/^[0-9]{15}$/D', $value)) {
+            throw new InvalidArgumentException('Saisissez un ICE de 15 chiffres.');
+        }
+
+        return $value;
+    }
+
     public static function slug(string $value): string
     {
         $latin = iconv('UTF-8', 'ASCII//TRANSLIT', $value) ?: $value;
@@ -42,7 +52,7 @@ final class Fields
     public static function media(mixed $value): string
     {
         $path = self::text($value, 240);
-        if ($path !== '' && !preg_match('~^(?:images/[a-z0-9/_-]+\.(?:webp|png|jpe?g)|/medias/[0-9a-f]{32}\.(?:webp|png|jpg|pdf|mp4))$~iD', $path)) {
+        if ($path !== '' && !preg_match('~^(?:images/[a-z0-9/_-]+\.(?:webp|png|jpe?g)|videos/[a-z0-9/_-]+\.mp4|/medias/[0-9a-f]{32}\.(?:webp|png|jpg|pdf|mp4))$~iD', $path)) {
             throw new InvalidArgumentException('Ajoutez le fichier dans la médiathèque ou choisissez un média existant.');
         }
 

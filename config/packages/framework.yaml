@@ -1,4 +1,5 @@
 framework:
+    secret: '%env(APP_SECRET)%'
     default_locale: fr
     http_method_override: false
     handle_all_throwables: true
@@ -8,3 +9,13 @@ framework:
     asset_mapper:
         paths: ['assets/']
         missing_import_mode: strict
+
+when@dev:
+    framework:
+        secret: '%env(default:app.local_secret:APP_SECRET)%'
+    parameters:
+        app.local_secret: 'relais-local-development'
+
+when@prod:
+    framework:
+        disallow_search_engine_index: false

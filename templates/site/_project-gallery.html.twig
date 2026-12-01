@@ -1,0 +1,32 @@
+{% import 'site/_ui.html.twig' as ui %}
+<section class="portfolio-gallery" aria-labelledby="project-gallery-title" data-product-gallery>
+    <div class="portfolio-gallery-heading">
+        <h2 id="project-gallery-title" class="rm-heading-md">Le projet en images</h2>
+        {% if images|length > 1 %}<p class="portfolio-photo-count" data-gallery-position role="status" hidden></p>{% endif %}
+    </div>
+    <figure class="portfolio-gallery-stage">
+        <img src="{{ asset(images[0].src) }}"{% if variants %} srcset="{{ variants }}" sizes="{{ pictureSizes }}"{% endif %} alt="{{ images[0].alt|default(document.name) }}" data-product-photo fetchpriority="high">
+        {% if images|length > 1 %}
+            <button class="portfolio-gallery-button portfolio-gallery-prev" type="button" data-direction="-1" data-gallery-action aria-label="Photo précédente" hidden>{{ ui.icon('chevron') }}</button>
+            <button class="portfolio-gallery-button portfolio-gallery-next" type="button" data-direction="1" data-gallery-action aria-label="Photo suivante" hidden>{{ ui.icon('chevron') }}</button>
+        {% endif %}
+        <a class="portfolio-gallery-button portfolio-gallery-expand" href="{{ asset(images[0].src) }}" data-gallery-zoom aria-label="Agrandir la photo">{{ ui.icon('expand') }}</a>
+    </figure>
+    {% if images|length > 1 %}
+        <div class="portfolio-thumbnails" role="group" aria-label="Photos de la réalisation" data-gallery-rail>
+            {% for image in images %}
+                <a href="{{ asset(image.src) }}" data-product-thumb data-src="{{ asset(image.src) }}" data-srcset="{{ image_srcset(image.src) }}" data-alt="{{ image.alt|default(document.name) }}" aria-label="Photo {{ loop.index }} sur {{ images|length }}"{% if loop.first %} aria-current="true"{% endif %}>
+                    <img src="{{ image_preview(image.src) ?? asset(image.src) }}" alt="" width="96" height="66" loading="lazy" decoding="async">
+                </a>
+            {% endfor %}
+        </div>
+    {% endif %}
+    <dialog class="portfolio-lightbox" data-zoom-dialog aria-label="Photo agrandie du projet">
+        <form method="dialog"><button type="submit" class="portfolio-gallery-button portfolio-gallery-close" aria-label="Fermer la photo agrandie" autofocus>{{ ui.icon('close') }}</button></form>
+        <img data-zoom-image alt="">
+        {% if images|length > 1 %}
+            <button class="portfolio-gallery-button portfolio-gallery-prev" type="button" data-direction="-1" aria-label="Photo précédente">{{ ui.icon('chevron') }}</button>
+            <button class="portfolio-gallery-button portfolio-gallery-next" type="button" data-direction="1" aria-label="Photo suivante">{{ ui.icon('chevron') }}</button>
+        {% endif %}
+    </dialog>
+</section>

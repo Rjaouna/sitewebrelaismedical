@@ -1,0 +1,41 @@
+framework:
+    html_sanitizer:
+        sanitizers:
+            app.editorial_inline:
+                allow_elements: &inline_elements
+                    strong: []
+                    b: []
+                    em: []
+                    i: []
+                    u: []
+                    s: []
+                    br: []
+                    a: ['href']
+                allowed_link_schemes: &link_schemes ['https', 'http', 'mailto', 'tel']
+                allow_relative_links: true
+                max_input_length: 800000
+            app.editorial_block:
+                allow_elements:
+                    <<: *inline_elements
+                    p: []
+                    h1: []
+                    h2: []
+                    h3: []
+                    h4: []
+                    h5: []
+                    h6: []
+                    blockquote: []
+                    ul: []
+                    ol: ['start']
+                    li: []
+                    table: []
+                    caption: []
+                    thead: []
+                    tbody: []
+                    tfoot: []
+                    tr: []
+                    th: ['colspan', 'rowspan', 'scope']
+                    td: ['colspan', 'rowspan']
+                allowed_link_schemes: *link_schemes
+                allow_relative_links: true
+                max_input_length: 800000

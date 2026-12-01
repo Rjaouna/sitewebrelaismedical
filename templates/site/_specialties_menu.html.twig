@@ -1,0 +1,43 @@
+{% import 'site/_ui.html.twig' as ui %}
+{% set current = item.path == active_path %}
+{% set in_catalog = active_path starts with '/categorie-produit/' or active_path starts with '/produit/' or active_path == '/boutique/' %}
+<details class="nav-disclosure{{ current or in_catalog ? ' is-active' : '' }}" data-nav-disclosure>
+    <summary>
+        {% if shop is defined %}{{ ui.icon('layers') }}{% endif %}
+        {{ label|default(item.name) }}
+        {{ ui.icon('chevron', 'nav-chevron') }}
+    </summary>
+    <div class="mega-panel">
+        <div class="mega-heading">
+            <a class="mega-title" href="{{ item.path }}"{% if current %} aria-current="page"{% endif %}>{{ settings.mega_title }}</a>
+            <a class="mega-catalog" href="/boutique/"{% if active_path == '/boutique/' %} aria-current="page"{% endif %}>
+                {{ ui.icon('search') }} {{ settings.mega_catalog }}
+            </a>
+            <button type="button" class="mega-close" data-nav-close aria-label="Fermer les spécialités" hidden>{{ ui.icon('close') }}</button>
+        </div>
+        <ul class="mega-grid" role="list">
+            {% for child in item.children %}
+                <li>
+                    <a class="mega-card" href="{{ child.path }}"{% if child.path == active_path %} aria-current="page"{% endif %}>
+                        <span class="mega-photo">
+                            {% if child.image %}
+                                <img src="{{ asset(child.image) }}" alt="" loading="lazy" decoding="async">
+                            {% else %}
+                                {{ ui.icon('medical') }}
+                            {% endif %}
+                        </span>
+                        <span class="mega-card-title">{{ child.name }}</span>
+                        {{ ui.icon('arrow-right', 'mega-arrow') }}
+                    </a>
+                </li>
+            {% endfor %}
+            <li>
+                <a class="mega-advice" href="/contact/">
+                    <span class="mega-advice-icon">{{ ui.icon('message') }}</span>
+                    <span class="mega-advice-title">{{ settings.mega_contact_title }}</span>
+                    <span class="mega-advice-link">{{ settings.mega_contact_link }} {{ ui.icon('arrow-right') }}</span>
+                </a>
+            </li>
+        </ul>
+    </div>
+</details>

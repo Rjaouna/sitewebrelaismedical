@@ -4,7 +4,7 @@
         <div class="footer-main">
             <div>
                 {{ ui.brand(settings.logo) }}
-                <p class="footer-description">{{ settings.footer_text }}</p>
+                <p class="footer-description">{{ settings.footer_text|editorial_inline(settings.footer_text_html) }}</p>
             </div>
             <nav class="footer-nav" aria-label="Navigation de pied de page">
                 {% for item in menu.desktop %}
@@ -15,10 +15,14 @@
                 <span>{{ ui.icon('pin') }} {{ business.address }}</span>
                 <a href="tel:{{ business.phone|replace({' ': ''}) }}">{{ ui.icon('phone') }} {{ business.phone }}</a>
                 <a href="mailto:{{ business.email }}">{{ ui.icon('mail') }} {{ business.email }}</a>
+                {% if settings.business_hours %}<span>{{ settings.business_hours }}</span>{% endif %}
+                {% if settings.business_linkedin %}<a href="{{ settings.business_linkedin }}">LinkedIn</a>{% endif %}
+                {% if settings.business_facebook %}<a href="{{ settings.business_facebook }}">Facebook</a>{% endif %}
             </address>
         </div>
         <div class="footer-bottom">
-            <p>© {{ 'now'|date('Y') }} Relais Médical</p>
+            <p>© {{ 'now'|date('Y') }} {{ settings.site_name }}</p>
+            {% if settings.footer_legal_link %}<a href="{{ settings.footer_legal_link }}">{{ settings.footer_legal_label }}</a>{% endif %}
             <a href="#accueil">Retour en haut</a>
         </div>
     </div>

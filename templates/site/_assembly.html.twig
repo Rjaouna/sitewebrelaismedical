@@ -1,9 +1,5 @@
 {% import 'site/_ui.html.twig' as ui %}
-{% set chapters = [
-    {icon: 'layers', position: 0}, {icon: 'transfer', position: 0.30},
-    {icon: 'sliders', position: 0.51}, {icon: 'mattress', position: 0.71},
-    {icon: 'config', position: 0.86}, {icon: 'bed', position: 0.995},
-] %}
+{% set chapters = [0, 0.30, 0.51, 0.71, 0.86, 0.995] %}
 {% set highlights = [
     {icon: 'sliders', title: settings.bed_highlight_1, detail: settings.bed_highlight_1_detail},
     {icon: 'shield', title: settings.bed_highlight_2, detail: settings.bed_highlight_2_detail},
@@ -29,13 +25,13 @@
                             {% set key = 'step_' ~ loop.index0 ~ '_' %}
                             <div class="assembly-chapter{{ loop.first ? ' is-current' : '' }}" data-chapter {% if not loop.first %}aria-hidden="true" inert{% endif %}>
                                 <h2>{{ settings[key ~ 'title'] }} <em>{{ settings[key ~ 'accent'] }}</em></h2>
-                                <p class="assembly-description">{{ settings[key ~ 'text'] }}</p>
+                                <p class="assembly-description">{{ settings[key ~ 'text']|editorial_inline(settings[key ~ 'text_html']) }}</p>
                             </div>
                         {% endfor %}
                     </div>
                     <div class="assembly-static">
                         <h2>{{ settings.step_5_title }} <em>{{ settings.step_5_accent }}</em></h2>
-                        <p class="assembly-description">{{ settings.step_5_text }}</p>
+                        <p class="assembly-description">{{ settings.step_5_text|editorial_inline(settings.step_5_text_html) }}</p>
                     </div>
                     <ul class="assembly-highlights" aria-label="Caractéristiques du lit présenté">
                         {% for highlight in highlights %}
@@ -43,7 +39,7 @@
                         {% endfor %}
                     </ul>
                     <div class="assembly-actions">
-                        <a class="btn btn-relais" href="{{ beds_path }}">
+                        <a class="btn btn-relais" href="{{ settings.bed_catalog_link }}">
                             {{ ui.icon('bed') }} <span class="assembly-action-full">{{ settings.bed_catalog }}</span><span class="assembly-action-short">{{ settings.bed_catalog_short }}</span>
                         </a>
                         <button class="btn assembly-demo" type="button" data-demo aria-pressed="false">
@@ -75,7 +71,8 @@
                                 >
                             {% endfor %}
                         </div>
-                        <img class="assembly-still" src="{{ asset('images/bed-assembled.webp') }}" alt="Lit médicalisé entièrement assemblé" width="1448" height="1086" loading="lazy">
+                        {% set stillVariants = image_srcset(settings.bed_still_image) %}
+                        <img class="assembly-still" src="{{ asset(settings.bed_still_image) }}"{% if stillVariants %} srcset="{{ stillVariants }}" sizes="(max-width: 760px) 90vw, 56vw"{% endif %} alt="Lit médicalisé entièrement assemblé" width="1448" height="1086" loading="lazy" decoding="async">
                         <ul class="assembly-annotations" aria-label="Repères du lit assemblé">
                             {% for note in notes %}
                                 <li class="assembly-callout assembly-callout--{{ note.target }}">
@@ -86,14 +83,12 @@
                     </div>
                 </div>
             </div>
-            <div class="assembly-controls" data-controls>
-                <div class="assembly-progress" role="progressbar" aria-label="Progression de l’assemblage" aria-valuemin="0" aria-valuemax="100" aria-valuenow="0" data-progress>
-                    <span data-progress-fill></span>
-                </div>
-                <div class="assembly-steps" role="group" aria-label="Points à vérifier avant de choisir un lit">
-                    {% for chapter in chapters %}
-                        {% set key = 'step_' ~ loop.index0 ~ '_' %}
-                        <button type="button" data-jump="{{ chapter.position }}" {% if loop.first %}aria-current="step"{% endif %}>{{ ui.icon(chapter.icon) }} {{ settings[key ~ 'label'] }}</button>
+            <div class="assembly-controls">
+                <div class="visually-hidden" role="progressbar" aria-label="Progression de l’assemblage" aria-valuemin="0" aria-valuemax="100" aria-valuenow="0" data-progress></div>
+                <div class="assembly-steps" role="group" aria-label="Étapes de l’assemblage">
+                    {% for position in chapters %}
+                        {% set label = settings['step_' ~ loop.index0 ~ '_label'] %}
+                        <button type="button" data-jump="{{ position }}" aria-label="{{ label }}" title="{{ label }}" {% if loop.first %}aria-current="step"{% endif %}></button>
                     {% endfor %}
                 </div>
             </div>

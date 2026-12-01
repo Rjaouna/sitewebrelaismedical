@@ -1,0 +1,17 @@
+{% import 'site/_ui.html.twig' as ui %}
+<article class="portfolio-card">
+    <a class="portfolio-card-link" href="{{ project.path }}">
+        {% if project.image %}
+            <div class="portfolio-card-media">{{ ui.picture(project.image, decorative: true, sizes: '(max-width: 560px) 92vw, (max-width: 920px) 45vw, 31vw') }}</div>
+        {% endif %}
+        <div class="portfolio-card-body">
+            <h3 class="rm-heading-sm">{{ project.name }}</h3>
+            {% if project.excerpt %}<p>{{ project.excerpt }}</p>{% endif %}
+            <div class="portfolio-card-footer">
+                <span class="portfolio-card-link-text">Voir le projet</span>
+                {% set count = project.gallery|default([])|length ?: (project.image ? 1 : 0) %}
+                {% if count %}<span class="portfolio-photo-count">{{ ui.icon('image') }} {{ count }} {{ count == 1 ? 'photo' : 'photos' }}</span>{% endif %}
+            </div>
+        </div>
+    </a>
+</article>

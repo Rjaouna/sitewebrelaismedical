@@ -29,8 +29,23 @@ final class SiteContent
             $business[$field] = $settings['business_'.$field];
         }
         $business['services'] = array_values(array_filter(array_map('trim', preg_split('/\R/u', $settings['support_page_services']))));
+        $business['partners'] = array_column($this->partners(), 'image');
 
         return $business;
+    }
+
+    public function partners(): array
+    {
+        $defaults = [];
+        foreach ($this->content['business']['partners'] ?? [] as $index => $image) {
+            $path = 'partner-'.substr(hash('sha256', $image['src']), 0, 16);
+            $defaults[$path] = ['path' => $path, 'name' => $image['alt'], 'image' => $image, 'position' => ($index + 1) * 10];
+        }
+
+        $partners = array_filter(array_replace($defaults, $this->store->entries('partners')), 'is_array');
+        uasort($partners, static fn (array $left, array $right): int => [$left['position'], $left['path']] <=> [$right['position'], $right['path']]);
+
+        return $partners;
     }
 
     public function menu(): array
@@ -38,10 +53,13 @@ final class SiteContent
         $menu = $this->content['menu'];
         $settings = $this->settings->values();
         $names = [];
+        $images = [];
         foreach ($menu['desktop'] as $index => $item) {
             $names[$item['path']] = $settings['menu_'.$index];
             foreach ($item['children'] as $childIndex => $child) {
-                $names[$child['path']] = $settings['menu_'.$index.'_'.$childIndex];
+                $key = 'menu_'.$index.'_'.$childIndex;
+                $names[$child['path']] = $settings[$key];
+                $images[$child['path']] = $settings[$key.'_image'] ?? null;
             }
         }
         foreach ($menu as &$items) {
@@ -49,6 +67,7 @@ final class SiteContent
                 $item['name'] = $names[$item['path']] ?? $item['name'];
                 foreach ($item['children'] as &$child) {
                     $child['name'] = $names[$child['path']] ?? $child['name'];
+                    $child['image'] = $images[$child['path']] ?? null;
                 }
                 unset($child);
             }
@@ -65,14 +84,16 @@ final class SiteContent
 
     public function category(string $path): ?array
     {
-        return $this->content['categories'][$path] ?? null;
+        $category = $this->categories()[$path] ?? null;
+
+        return $category && ($category['published'] ?? true) ? $category : null;
     }
 
     public function specialties(): array
     {
         foreach ($this->menu()['desktop'] as $item) {
             if ($item['path'] === '/nos-specialites/') {
-                return array_map(fn (array $child): array => $this->category($child['path']), $item['children']);
+                return array_values(array_filter(array_map(fn (array $child): ?array => $this->category($child['path']), $item['children'])));
             }
         }
 
@@ -82,8 +103,8 @@ final class SiteContent
     public function subcategories(string $path): array
     {
         return array_values(array_filter(
-            $this->content['categories'],
-            static fn (array $category): bool => $category['parent'] === $path,
+            $this->categories(),
+            static fn (array $category): bool => $category['parent'] === $path && ($category['published'] ?? true),
         ));
     }
 
@@ -166,7 +187,10 @@ final class SiteContent
 
     public function categories(): array
     {
-        return $this->content['categories'];
+        $categories = $this->records('categories');
+        uasort($categories, static fn (array $left, array $right): int => ($left['position'] ?? 0) <=> ($right['position'] ?? 0));
+
+        return $categories;
     }
 
     private function subtree(string $path): array

@@ -1,0 +1,35 @@
+{% import 'site/_ui.html.twig' as ui %}
+{% set catalog = menu.desktop|filter(item => item.path == '/nos-specialites/')|first %}
+{% set featured_path = '/categorie-produit/mobilier-hospitalier/' %}
+{% set categories = catalog.children|filter(category => category.path == featured_path)|merge(catalog.children|filter(category => category.path != featured_path)) %}
+
+<section id="equipements" class="home-specialties section-spacing" aria-labelledby="catalog-title">
+    <div class="site-container">
+        <div class="section-heading">
+            <div>
+                <p class="showcase-kicker">{{ ui.icon('layers') }} {{ settings.category_label }}</p>
+                <h2 id="catalog-title">{{ settings.category_title }}</h2>
+            </div>
+            <a class="showcase-button" href="/boutique/">{{ ui.icon('search') }} Voir tous les produits</a>
+        </div>
+        <ul class="home-specialties-grid" role="list">
+            {% for category in categories %}
+                <li{% if category.path == featured_path %} class="home-specialty-featured"{% endif %}>
+                    <a class="home-specialty-card" href="{{ category.path }}">
+                        <span class="home-specialty-photo">
+                            {% if category.image %}
+                                <img src="{{ asset(category.image) }}" alt="" loading="lazy" decoding="async">
+                            {% else %}
+                                {{ ui.icon('medical') }}
+                            {% endif %}
+                        </span>
+                        <span class="home-specialty-label">
+                            <span>{{ category.name }}</span>
+                            {{ ui.icon('arrow-right', 'home-specialty-arrow') }}
+                        </span>
+                    </a>
+                </li>
+            {% endfor %}
+        </ul>
+    </div>
+</section>

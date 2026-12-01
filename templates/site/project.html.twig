@@ -1,0 +1,57 @@
+{% extends 'base.html.twig' %}
+{% import 'site/_ui.html.twig' as ui %}
+{% set images = document.gallery|default([]) ?: (document.image ? [document.image] : []) %}
+{% set pictureSizes = '(max-width: 820px) 92vw, (max-width: 1440px) 64vw, 940px' %}
+{% set variants = images ? image_srcset(images[0].src) : '' %}
+{% set contactUrl = '/contact/?' ~ {objet: 'Projet d’équipement · ' ~ document.name}|url_encode %}
+
+{% block preloads %}
+    {% if images %}<link rel="preload" as="image" href="{{ asset(images[0].src) }}"{% if variants %} imagesrcset="{{ variants }}" imagesizes="{{ pictureSizes }}"{% endif %} fetchpriority="high">{% endif %}
+{% endblock %}
+{% block page_styles %}<link rel="stylesheet" href="{{ asset('styles/portfolio.css') }}">{% endblock %}
+
+{% block body %}
+    <article>
+        <header class="portfolio-hero portfolio-project-hero">
+            <div class="site-container">
+                {{ ui.breadcrumbs(seo.breadcrumbs) }}
+                <h1>{{ document.name }}</h1>
+                <p class="portfolio-intro rm-body-lg">{% if document.excerpt|trim %}{{ document.excerpt|editorial_inline(document.excerpt_html|default(null)) }}{% else %}{{ settings.portfolio_project_intro|editorial_inline(settings.portfolio_project_intro_html) }}{% endif %}</p>
+            </div>
+        </header>
+
+        <div class="site-container portfolio-project-layout">
+            {% if images or document.description %}
+                <div class="portfolio-project-content">
+                    {% if images %}
+                        {{ include('site/_project-gallery.html.twig') }}
+                    {% endif %}
+                    {% if document.description %}
+                        <div class="rich-content portfolio-project-description">{{ document.description|raw }}</div>
+                    {% endif %}
+                </div>
+            {% endif %}
+            <aside class="portfolio-project-contact" aria-labelledby="project-contact-title">
+                <span class="portfolio-contact-icon">{{ ui.icon('message') }}</span>
+                <h2 id="project-contact-title" class="rm-heading-md">Vous préparez un projet d’équipement ?</h2>
+                <p>Échangez avec notre équipe sur les besoins de votre établissement.</p>
+                <a class="btn btn-relais" href="{{ contactUrl }}">Parler de votre projet</a>
+                {% if not related %}<a class="portfolio-text-link" href="/realisations/">Toutes les réalisations</a>{% endif %}
+            </aside>
+        </div>
+    </article>
+
+    {% if related %}
+        <section class="portfolio-related" aria-labelledby="portfolio-related-title">
+            <div class="site-container portfolio-section">
+                <div class="portfolio-section-heading">
+                    <h2 id="portfolio-related-title">Découvrir d’autres projets</h2>
+                    <a class="portfolio-text-link" href="/realisations/">Toutes les réalisations</a>
+                </div>
+                <div class="portfolio-grid">
+                    {% for project in related %}{{ include('site/_project-card.html.twig') }}{% endfor %}
+                </div>
+            </div>
+        </section>
+    {% endif %}
+{% endblock %}

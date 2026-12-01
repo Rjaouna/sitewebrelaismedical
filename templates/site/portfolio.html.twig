@@ -1,0 +1,58 @@
+{% extends 'base.html.twig' %}
+{% import 'site/_ui.html.twig' as ui %}
+{% set cover = featured.image|default(null) %}
+{% set coverSizes = '(max-width: 760px) 92vw, (max-width: 1440px) 50vw, 700px' %}
+{% set coverVariants = cover ? image_srcset(cover.src) : '' %}
+
+{% block preloads %}
+    {% if cover %}<link rel="preload" as="image" href="{{ asset(cover.src) }}"{% if coverVariants %} imagesrcset="{{ coverVariants }}" imagesizes="{{ coverSizes }}"{% endif %} fetchpriority="high">{% endif %}
+{% endblock %}
+{% block page_styles %}<link rel="stylesheet" href="{{ asset('styles/portfolio.css') }}">{% endblock %}
+
+{% block body %}
+    <section class="portfolio-hero" aria-labelledby="portfolio-title">
+        <div class="site-container">
+            {{ ui.breadcrumbs(seo.breadcrumbs) }}
+            <div class="portfolio-hero-layout{{ cover ? '' : ' portfolio-hero-layout--text' }}">
+                <div class="portfolio-hero-copy">
+                    <p class="portfolio-kicker">{{ ui.icon('pin') }} Projets d’équipement au Maroc</p>
+                    <h1 id="portfolio-title">{{ settings.portfolio_title }}</h1>
+                    <p class="portfolio-intro rm-body-lg">{{ settings.portfolio_intro|editorial_inline(settings.portfolio_intro_html) }}</p>
+                    <div class="portfolio-actions">
+                        {% if projects %}
+                            <a class="btn btn-relais" href="#projets">Explorer les projets</a>
+                        {% elseif featured %}
+                            <a class="btn btn-relais" href="{{ featured.path }}">Découvrir le projet</a>
+                        {% endif %}
+                        <a class="portfolio-text-link" href="/contact/">Parler de votre projet</a>
+                    </div>
+                </div>
+                {% if cover %}
+                    <a class="portfolio-feature" href="{{ featured.path }}">
+                        <img src="{{ asset(cover.src) }}"{% if coverVariants %} srcset="{{ coverVariants }}" sizes="{{ coverSizes }}"{% endif %} alt="" fetchpriority="high">
+                        <div class="portfolio-feature-caption">
+                            <div>
+                                <span>Réalisation à découvrir</span>
+                                <h2 class="rm-heading-sm">{{ featured.name }}</h2>
+                            </div>
+                            <span class="portfolio-feature-icon">{{ ui.icon('image') }}</span>
+                        </div>
+                    </a>
+                {% endif %}
+            </div>
+        </div>
+    </section>
+
+    {% if projects %}
+        <section class="site-container portfolio-section" id="projets" aria-labelledby="portfolio-projects-title">
+            <div class="portfolio-section-heading">
+                <h2 id="portfolio-projects-title">{{ cover ? 'D’autres réalisations' : 'Nos projets' }}</h2>
+                <p>{{ projects|length }} {{ projects|length == 1 ? 'projet' : 'projets' }}</p>
+            </div>
+            <div class="portfolio-grid">
+                {% for project in projects %}{{ include('site/_project-card.html.twig') }}{% endfor %}
+            </div>
+        </section>
+    {% endif %}
+    {{ include('site/_contact-cta.html.twig') }}
+{% endblock %}

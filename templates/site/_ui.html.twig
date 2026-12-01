@@ -3,15 +3,17 @@
 {% endmacro %}
 
 {% macro brand(logo = 'images/logo-relais-medical.png') %}
+    {% set variants = image_srcset(logo) %}
     <a href="{{ path('site_home') }}" class="brand" aria-label="Relais Médical, accueil">
-        <img src="{{ asset(logo) }}" alt="" width="2560" height="390">
+        <img src="{{ asset(logo) }}"{% if variants %} srcset="{{ variants }}" sizes="(max-width: 480px) 42vw, 245px"{% endif %} alt="" width="2560" height="390">
     </a>
 {% endmacro %}
 
 {% macro money(cents, currency) %}{{ (cents / 100)|number_format(2, ',', ' ') }} {{ currency }}{% endmacro %}
+{% macro percentage(basis_points) %}{{ (basis_points / 100)|replace({'.': ','}) }}&nbsp;%{% endmacro %}
 
 {% macro breadcrumbs(links = []) %}
-    <nav class="breadcrumbs" aria-label="Fil d’Ariane">
+    <nav class="breadcrumbs rm-caption" aria-label="Fil d’Ariane">
         <ol>
             <li><a href="{{ path('site_home') }}">Accueil</a></li>
             {% for item in links %}
@@ -27,8 +29,9 @@
     </nav>
 {% endmacro %}
 
-{% macro picture(image, class = '', loading = 'lazy', decorative = false) %}
+{% macro picture(image, class = '', loading = 'lazy', decorative = false, sizes = '(max-width: 370px) 90vw, (max-width: 820px) 45vw, 31vw') %}
     {% if image %}
-        <img class="{{ class }}" src="{{ asset(image.src) }}" alt="{{ decorative ? '' : image.alt }}" loading="{{ loading }}" decoding="async">
+        {% set variants = image_srcset(image.src) %}
+        <img class="{{ class }}" src="{{ asset(image.src) }}"{% if variants %} srcset="{{ variants }}" sizes="{{ sizes }}"{% endif %} alt="{{ decorative ? '' : image.alt|default('') }}" loading="{{ loading }}" decoding="async">
     {% endif %}
 {% endmacro %}

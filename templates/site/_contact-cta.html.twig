@@ -4,7 +4,7 @@
         <div>
             <p class="eyebrow"><span></span> {{ settings.contact_label }}</p>
             <h2 id="contact-title">{{ settings.contact_title }}</h2>
-            <p>{{ settings.contact_text }}</p>
+            <p>{{ settings.contact_text|editorial_inline(settings.contact_text_html) }}</p>
         </div>
         <div class="contact-actions">
             <a class="btn btn-bright" href="/contact/">{{ ui.icon('mail') }} {{ settings.contact_button }}</a>

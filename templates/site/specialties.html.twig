@@ -1,17 +1,16 @@
 {% extends 'base.html.twig' %}
 {% import 'site/_ui.html.twig' as ui %}
-{% block title %}Nos spécialités | Relais Médical{% endblock %}
-{% block description %}Explorez les spécialités et les équipements hospitaliers du catalogue Relais Médical.{% endblock %}
 {% block body %}
     <section class="page-intro">
         <div class="site-container">
-            {{ ui.breadcrumbs([{name: 'Nos spécialités'}]) }}
-            <h1>Nos spécialités</h1>
-            <p>Retrouvez les équipements adaptés à votre service, du mobilier hospitalier au bloc opératoire.</p>
+            {{ ui.breadcrumbs(seo.breadcrumbs) }}
+            <h1>{{ settings.specialties_page_title }}</h1>
+            <p>{{ settings.specialties_page_intro|editorial_inline(settings.specialties_page_intro_html) }}</p>
         </div>
     </section>
-    <section class="section-spacing content-section" aria-label="Spécialités médicales">
+    <section class="section-spacing content-section" aria-labelledby="specialties-directory-title">
         <div class="site-container">
+            <h2 class="visually-hidden" id="specialties-directory-title">Équipements par spécialité médicale</h2>
             <div class="directory-grid directory-grid--categories">
                 {% for category in specialties %}
                     {{ include('site/_category-card.html.twig') }}

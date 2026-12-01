@@ -1,0 +1,28 @@
+{% set title = status_code == 403 ? 'Accès réservé' : (status_code == 404 ? 'Page introuvable' : 'Service indisponible') %}
+<!doctype html>
+<html lang="fr">
+<head>
+    <meta charset="utf-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1">
+    <meta name="robots" content="noindex, nofollow">
+    <title>{{ title }} | Relais Médical</title>
+    <link rel="stylesheet" href="{{ asset('styles/design-system/typography.css') }}">
+    <link rel="stylesheet" href="{{ asset('styles/design-system/theme.css') }}">
+</head>
+<body class="rm-error-page">
+    <main class="rm-error-card">
+        <img src="{{ asset('images/logo-relais-medical.png') }}" alt="Relais Médical" width="2560" height="390">
+        <h1>{{ title }}</h1>
+        {% if status_code == 403 %}
+            <p>Votre compte ne dispose pas de l’accès à cette page.</p>
+            <div class="rm-error-actions"><a href="/compte/">Retour à mon compte</a><a href="/">Accueil</a></div>
+        {% elseif status_code == 404 %}
+            <p>La page demandée est introuvable. Retrouvez nos équipements dans le catalogue.</p>
+            <div class="rm-error-actions"><a href="/boutique/">Voir le catalogue</a><a href="/">Accueil</a></div>
+        {% else %}
+            <p>Nous ne pouvons pas afficher cette page pour le moment. Réessayez dans quelques instants.</p>
+            <div class="rm-error-actions"><a href="/">Retour à l’accueil</a></div>
+        {% endif %}
+    </main>
+</body>
+</html>

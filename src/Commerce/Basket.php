@@ -10,17 +10,38 @@ use Symfony\Component\HttpFoundation\Request;
 
 final class Basket
 {
-    public function __construct(private readonly SiteContent $site, private readonly Settings $settings, private readonly Store $store)
+    public function __construct(private readonly SiteContent $site, private readonly Settings $settings)
     {
     }
 
     public function price(array $product, ?array $account): ?int
     {
-        if (!$account || !isset($product['cost_cents'])) {
+        return $this->priceDetails($product, $account)['current'] ?? null;
+    }
+
+    /** @return array{base: int, current: int, reference_ttc: ?int, current_ttc: int, tax_rate: int, client_discount: int, discount: int}|null */
+    public function priceDetails(array $product, ?array $account): ?array
+    {
+        $clientDiscount = Accounts::clientDiscount($account);
+        if ($clientDiscount === null || !isset($product['cost_cents']) || !empty($product['provisional_price']) || $this->settings->values()['prices_visible'] !== '1') {
             return null;
         }
 
-        return intdiv($product['cost_cents'] * (10000 + $account['margin']) + 5000, 10000);
+        $base = $product['cost_cents'];
+        $clientPrice = intdiv($base * (10000 - $clientDiscount) + 5000, 10000);
+        $discount = $product['discount_bps'] ?? 0;
+        $current = intdiv($clientPrice * (10000 - $discount) + 5000, 10000);
+        $rate = $this->settings->taxRate();
+
+        return [
+            'base' => $base,
+            'current' => $current,
+            'reference_ttc' => $base === $current ? null : $this->withTax($base, $rate),
+            'current_ttc' => $this->withTax($current, $rate),
+            'tax_rate' => $rate,
+            'client_discount' => $clientPrice < $base ? $clientDiscount : 0,
+            'discount' => $current < $clientPrice ? $discount : 0,
+        ];
     }
 
     public function prices(array $products, ?array $account): array
@@ -38,7 +59,8 @@ final class Basket
 
     public function update(Request $request, string $path, int $quantity, bool $add): void
     {
-        $items = $request->getSession()->get('commerce_basket', []);
+        $session = $request->getSession();
+        $items = $session->get('commerce_basket', []);
         if ($quantity === 0 && !$add) {
             unset($items[$path]);
         } else {
@@ -50,56 +72,66 @@ final class Basket
                 throw new InvalidArgumentException('Le panier peut contenir jusqu’à 100 références.');
             }
         }
-        $request->getSession()->set('commerce_basket', $items);
-        $request->getSession()->set('commerce_quote_token', bin2hex(random_bytes(24)));
+        $session->set('commerce_basket', $items);
+        $session->set('commerce_quote_token', bin2hex(random_bytes(24)));
     }
 
     public function summary(Request $request, array $account): array
     {
-        $items = $request->getSession()->get('commerce_basket', []);
+        $session = $request->getSession();
+        $items = $session->get('commerce_basket', []);
         $lines = [];
+        $itemPricing = [];
         $total = 0;
-        $pending = false;
+        $baseTotal = 0;
+        $priced = [];
         foreach ($items as $path => $quantity) {
             $product = $this->site->product($path);
             if (!$product) {
                 continue;
             }
-            $price = $this->price($product, $account);
-            $lines[] = ['path' => $path, 'name' => $product['name'], 'sku' => $product['sku'], 'quantity' => $quantity, 'unit' => $price];
-            $pending = $pending || $price === null;
-            $total += ($price ?? 0) * $quantity;
+            $pricing = $this->priceDetails($product, $account);
+            $price = $pricing['current'] ?? null;
+            $line = ['path' => $path, 'name' => $product['name'], 'sku' => $product['sku'], 'quantity' => $quantity, 'unit' => $price];
+            $lines[] = $line;
+            if ($pricing !== null) {
+                $priced[] = $line;
+                $total += $price * $quantity;
+                $baseTotal += $pricing['base'] * $quantity;
+                $itemPricing[$path] = array_intersect_key($pricing, ['reference_ttc' => true, 'current_ttc' => true, 'client_discount' => true, 'discount' => true]);
+            }
         }
+        $currency = $this->settings->values()['currency'];
+        $rate = $this->settings->taxRate();
+        $tax = Settings::taxAmount($total, $rate);
+        $totalTtc = $total + $tax;
+        $baseTtc = $this->withTax($baseTotal, $rate);
 
-        return ['lines' => $lines, 'total' => $total, 'pending' => $pending, 'currency' => $this->settings->values()['currency']];
+        return [
+            'lines' => $lines,
+            'item_pricing' => $itemPricing,
+            'total' => $total,
+            'tax' => $tax,
+            'tax_rate' => $rate,
+            'reference_ttc' => $baseTotal === $total ? null : $baseTtc,
+            'discount_ttc' => $baseTtc - $totalTtc,
+            'pending' => count($priced) < count($lines),
+            'has_order' => $priced !== [],
+            'currency' => $currency,
+            'count' => array_sum(array_column($lines, 'quantity')),
+            'order_revision' => hash('sha256', json_encode([$session->get('commerce_quote_token'), $currency, $rate, $priced], JSON_THROW_ON_ERROR)),
+        ];
     }
 
-    public function quote(Request $request, array $account, string $message): int
+    public function removeLines(Request $request, array $lines): void
     {
-        $summary = $this->summary($request, $account);
         $session = $request->getSession();
-        $token = $session->get('commerce_quote_token');
-        $id = $token ? $this->store->query('SELECT id FROM quote WHERE token = ? AND account_id = ?', [$token, $account['id']])->fetchColumn() : false;
-        if ($id !== false) {
-            return (int) $id;
-        }
-        if (!$token || !$summary['lines']) {
-            throw new InvalidArgumentException('Ajoutez au moins un produit à votre demande.');
-        }
-        $snapshot = $summary + ['company' => $account['company'], 'name' => $account['name'], 'email' => $account['email'], 'message' => $message];
-        $this->store->query('INSERT INTO quote (token, account_id, created, value) VALUES (?, ?, ?, ?)', [$token, $account['id'], gmdate(DATE_ATOM), json_encode($snapshot, JSON_THROW_ON_ERROR | JSON_UNESCAPED_UNICODE)]);
-        $id = (int) $this->store->db()->lastInsertId();
-        $session->remove('commerce_basket');
-
-        return $id;
+        $items = $session->get('commerce_basket', []);
+        $session->set('commerce_basket', array_diff_key($items, array_flip(array_column($lines, 'path'))));
     }
 
-    public function quotes(?int $accountId = null): array
+    private function withTax(int $amount, int $rate): int
     {
-        $rows = $accountId === null
-            ? $this->store->query('SELECT id, status, created, value FROM quote ORDER BY id DESC')->fetchAll()
-            : $this->store->query('SELECT id, status, created, value FROM quote WHERE account_id = ? ORDER BY id DESC', [$accountId])->fetchAll();
-
-        return array_map(static fn (array $row): array => ['id' => $row['id'], 'status' => $row['status'], 'created' => $row['created']] + json_decode($row['value'], true, flags: JSON_THROW_ON_ERROR), $rows);
+        return $amount + Settings::taxAmount($amount, $rate);
     }
 }

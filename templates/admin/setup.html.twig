@@ -1,18 +1,19 @@
-{% extends 'base.html.twig' %}
+{% extends 'admin/base.html.twig' %}
 {% block title %}Configurer l’administration | Relais Médical{% endblock %}
 {% block body %}
-    <div class="site-container commerce-page account-layout">
-        <div class="account-intro"><p class="eyebrow">Administration</p><h1>Créez votre compte administrateur</h1><p>Utilisez votre code d’installation pour choisir votre adresse de connexion et votre mot de passe. Le code ne sert qu’au premier compte.</p></div>
-        <form class="commerce-card account-form" method="post" action="{{ path('back_office_setup') }}">
-            <h2>Configurer l’accès</h2>
-            {% if error %}<p class="commerce-error" role="alert">{{ error }}</p>{% endif %}
+    <main class="admin-setup">
+        <a class="admin-brand" href="/"><span class="admin-brand-mark"><img src="{{ asset('images/brand-mark.png') }}" alt="" width="28" height="28"></span><span>Relais Médical<small>Administration</small></span></a>
+        <form class="admin-card admin-setup-form" method="post" action="{{ path('back_office_setup') }}">
+            <h1>Créez votre compte administrateur</h1>
+            <p class="admin-help">Le code d’installation sert à créer le premier compte.</p>
+            {% if error %}<p class="admin-toast is-error" role="alert">{{ error }}</p>{% endif %}
             <input type="hidden" name="token" value="{{ token }}">
             <label>Code d’installation <input name="code" autocomplete="off" required></label>
             <label>Nom <input name="name" autocomplete="name" required maxlength="150"></label>
             <label>E-mail <input name="email" type="email" autocomplete="username" required></label>
             <label>Mot de passe <input name="password" type="password" autocomplete="new-password" minlength="12" maxlength="72" required></label>
             <label>Confirmer le mot de passe <input name="confirm" type="password" autocomplete="new-password" minlength="12" maxlength="72" required></label>
-            <button class="btn btn-relais" type="submit">Créer le compte</button>
+            <button class="admin-primary" type="submit">Créer le compte</button>
         </form>
-    </div>
+    </main>
 {% endblock %}

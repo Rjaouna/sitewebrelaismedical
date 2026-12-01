@@ -1,0 +1,20 @@
+<!doctype html>
+<html lang="fr">
+<head>
+    <meta charset="utf-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1">
+    <meta name="robots" content="noindex, nofollow">
+    <title>{% block title %}Administration | Relais Médical{% endblock %}</title>
+    <link rel="icon" href="{{ asset('images/brand-mark.png') }}">
+    <link rel="preload" href="{{ asset('fonts/inter-latin-variable.woff2') }}" as="font" type="font/woff2" crossorigin>
+    <link rel="stylesheet" href="{{ asset('lib/bootstrap/bootstrap.min.css') }}">
+    <link rel="stylesheet" href="{{ asset('styles/design-system/typography.css') }}">
+    <link rel="stylesheet" href="{{ asset('styles/design-system/theme.css') }}">
+    <link rel="stylesheet" href="{{ asset('styles/design-system/admin-theme.css') }}">
+    <link rel="stylesheet" href="{{ asset('styles/admin.css') }}">
+    {% block scripts %}{% endblock %}
+</head>
+<body class="admin-page">
+    {% block body %}{% endblock %}
+</body>
+</html>
