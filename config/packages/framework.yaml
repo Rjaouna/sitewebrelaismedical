@@ -4,6 +4,7 @@ framework:
     http_method_override: false
     handle_all_throwables: true
     session:
+        save_path: '%kernel.project_dir%/var/sessions/%kernel.environment%'
         cookie_secure: auto
         cookie_samesite: lax
     asset_mapper:
