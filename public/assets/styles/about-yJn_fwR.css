@@ -1,0 +1,48 @@
+.about-hero {
+    background: radial-gradient(ellipse at 82% 22%, #d0ebef, transparent 69%), #f1f8fa;
+    border-bottom: 1px solid var(--line);
+    padding-block: clamp(1.35rem, 3vw, 2.55rem) clamp(2.2rem, 4.2vw, 3.7rem);
+}
+.about-hero-layout {
+    display: grid;
+    grid-template-columns: minmax(0, .9fr) minmax(0, 1.1fr);
+    align-items: center;
+    gap: clamp(1.65rem, 6vw, 5.5rem);
+    margin-top: clamp(1.15rem, 3vw, 2.4rem);
+}
+.about-hero h1, .about-mission h2 { max-width: 24ch; text-wrap: balance; }
+.about-kicker { display: flex; align-items: center; gap: .45rem; margin-bottom: .65rem; color: var(--primary-deep); font-size: var(--rm-small-size); font-weight: var(--rm-semibold); }
+.about-kicker .icon { width: 18px; height: 18px; }
+.about-lead { max-width: 48ch; margin-top: 1rem; color: var(--body); overflow-wrap: anywhere; }
+.about-actions { display: flex; flex-wrap: wrap; align-items: center; gap: .7rem 1.25rem; margin-top: 1.45rem; }
+.about-actions .btn { white-space: normal; }
+.about-hero-image { overflow: hidden; border-radius: 1.3rem; border: 1px solid #b8d5dc; background: #dcecf0; box-shadow: 0 1.2rem 2.9rem rgb(var(--shadow-color) / .13); }
+.about-hero-image img { width: 100%; aspect-ratio: 1.7; object-fit: cover; object-position: 50% 58%; }
+.about-mission, .about-founders, .about-activities { padding-block: clamp(2.7rem, 6vw, 5.6rem); }
+.about-mission { display: grid; grid-template-columns: minmax(0, .8fr) minmax(0, 1.2fr); align-items: end; gap: 1.15rem clamp(1.5rem, 5vw, 5rem); }
+.about-mission > p { max-width: var(--rm-measure); color: var(--body); overflow-wrap: anywhere; }
+.about-activities, .about-partners { background: #f2f8fa; border-block: 1px solid var(--line); }
+.about-activity-grid, .about-founders-grid { display: grid; gap: clamp(.75rem, 2vw, 1.35rem); margin-top: 1.15rem; }
+.about-activity-grid { grid-template-columns: repeat(4, minmax(0, 1fr)); }
+.about-activity-grid article, .about-founders-grid article { border: 1px solid var(--line); border-radius: 1rem; background: var(--white); }
+.about-activity-grid article { display: grid; align-content: start; justify-items: start; gap: .65rem; padding: clamp(.95rem, 2vw, 1.45rem); }
+.about-activity-grid h3 { font-size: var(--rm-h4-size); }
+.about-activity-grid p, .about-founders-grid p { color: var(--body); overflow-wrap: anywhere; }
+.about-icon { display: grid; place-items: center; width: 2.7rem; height: 2.7rem; border-radius: .68rem; background: var(--accent-soft); color: var(--primary-deep); }
+.about-founders-grid { grid-template-columns: repeat(2, minmax(0, 1fr)); }
+.about-founders-grid article { display: grid; grid-template-columns: minmax(0, 8.5rem) minmax(0, 1fr); align-items: center; gap: clamp(.65rem, 2vw, 1.35rem); padding: clamp(.7rem, 1.8vw, 1.25rem); }
+.about-founders-grid img { width: 100%; aspect-ratio: 1; object-fit: cover; border-radius: .65rem; background: var(--surface-tint); }
+.about-founders-grid h3 { font-size: var(--rm-h4-size); }
+.about-founders-grid p { margin-top: .2rem; }
+
+@media (max-width: 1000px) {
+    .about-activity-grid { grid-template-columns: repeat(2, minmax(0, 1fr)); }
+}
+@media (max-width: 760px) {
+    .about-hero-layout, .about-mission, .about-founders-grid { grid-template-columns: minmax(0, 1fr); }
+    .about-hero-image img { aspect-ratio: 1.57; }
+    .about-founders-grid article { grid-template-columns: minmax(0, 6rem) minmax(0, 1fr); }
+}
+@media (max-width: 480px) {
+    .about-activity-grid { grid-template-columns: minmax(0, 1fr); }
+}

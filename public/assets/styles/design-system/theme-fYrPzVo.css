@@ -1,0 +1,22 @@
+:root {
+    --rm-brand: #186f7a;
+    --rm-brand-deep: #10525d;
+    --rm-brand-accent: #4bc2c4;
+    --rm-surface-card: #fafcfc;
+    --rm-surface-soft: #eef7f8;
+    --rm-surface-accent: #dcefed;
+    --rm-border: #cbdee1;
+    --rm-field-border: #668b98;
+    --rm-radius-control: .65rem;
+    --rm-radius-card: 1rem;
+    --rm-control-height: 42px;
+    --rm-shadow-card: 0 1px 2px #12334908, 0 8px 24px #153d500c;
+    --rm-brand-banner: radial-gradient(ellipse at 88% 8%, #16747a 0%, transparent 60%), linear-gradient(116deg, #123747, #075a64);
+    --rm-focus-inverse: #beefe9;
+    --rm-success-bg: #e9f6ef;
+    --rm-success-text: #175445;
+    --rm-success-border: #b5dfd3;
+    --rm-error-bg: #fff0eb;
+    --rm-error-text: #8a3228;
+    --rm-error-border: #e7c5bc;
+}

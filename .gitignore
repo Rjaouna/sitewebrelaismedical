@@ -1,6 +1,6 @@
 /vendor/
 /var/
-/public/assets/
+
 /assets/images/variants/
 /scripts/editor/node_modules/
 /.env.local

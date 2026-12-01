@@ -1,0 +1,753 @@
+const sections = {
+    overview: ['Tableau de bord', 'Suivez le catalogue, vos clients et les demandes entrantes.'],
+    stats: ['Statistiques', 'Suivez les commandes confirmées et livrées, par devise.'],
+    products: ['Produits', 'Gérez les fiches, la disponibilité et le coût de base des équipements.', 'Nouvel article'],
+    categories: ['Catégories', 'Organisez les familles et sous-catégories du catalogue.', 'Nouvelle catégorie'],
+    clients: ['Clients professionnels', 'Gérez les accès professionnels et les taux de marge personnalisés.', 'Nouveau client'],
+    pending: ['Demandes d’inscription', 'Vérifiez les établissements et validez leurs accès.'],
+    orders: ['Commandes', 'Consultez les commandes et suivez leur traitement.'],
+    zones: ['Zones commerciales', 'Organisez vos établissements par secteur.', 'Nouvelle zone'],
+    quotes: ['Demandes de devis', 'Retrouvez les demandes des clients et suivez leur traitement.'],
+    documents: ['Publications', 'Gérez les actualités et les réalisations du site.', 'Nouvelle publication'],
+    media: ['Médiathèque', 'Importez les visuels, fiches PDF et vidéos de démonstration.'],
+    settings: ['Paramètres', 'Gérez les réglages commerciaux, les contenus et l’identité du site.'],
+    admins: ['Administrateurs', 'Gérez les accès aux fonctions d’administration.', 'Nouvel administrateur'],
+    activity: ['Journal d’activité', 'Consultez les 500 dernières opérations administratives.'],
+};
+
+const statuses = { new: 'Reçue', processing: 'En cours', closed: 'Traitée' };
+const orderStatuses = { new: 'Reçue', confirmed: 'Confirmée', fulfilled: 'Livrée', cancelled: 'Annulée' };
+const availability = { request: 'Sur demande', available: 'Disponible', unavailable: 'Indisponible' };
+const escape = (value = '') => String(value ?? '').replace(/[&<>"']/g, (character) => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' })[character]);
+const money = (cents, currency) => new Intl.NumberFormat('fr', { style: 'currency', currency }).format(cents / 100);
+const day = (value) => new Intl.DateTimeFormat('fr', { dateStyle: 'medium' }).format(new Date(value));
+const dateTime = (value) => new Intl.DateTimeFormat('fr', { dateStyle: 'medium', timeStyle: 'short' }).format(new Date(value));
+const icon = (name) => `<svg class="icon" aria-hidden="true"><use href="#i-${name}"/></svg>`;
+const badge = (label, style = '') => `<span class="admin-tag ${style}">${escape(label)}</span>`;
+const choice = (records, key, label = 'name') => Object.fromEntries(records.map((record) => [record[key], record[label]]));
+
+function input(label, name, value = '', options = '') {
+    return `<label>${escape(label)}<input name="${name}" value="${escape(value)}" ${options}></label>`;
+}
+
+function area(label, name, value = '', hint = '') {
+    return `<label class="admin-field-wide">${escape(label)}<textarea name="${name}" rows="4">${escape(value)}</textarea>${hint ? `<small>${escape(hint)}</small>` : ''}</label>`;
+}
+
+function select(label, name, values, current) {
+    const options = Object.entries(values).map(([value, title]) => `<option value="${escape(value)}" ${String(current) === value ? 'selected' : ''}>${escape(title)}</option>`);
+    return `<label>${escape(label)}<select name="${name}">${options.join('')}</select></label>`;
+}
+
+function checkbox(label, name, checked) {
+    return `<label class="admin-checkbox"><input type="checkbox" role="switch" name="${name}" ${checked ? 'checked' : ''}>${escape(label)}</label>`;
+}
+
+function registrationDetails(record) {
+    if (!record.id) return '';
+    const { address, city, postal_code, legal_form, registration_number, registration_court, company_status, tax_id, activity, phone } = record.details ?? {};
+    const rows = [
+        ['ICE', record.ice, 'document'],
+        ['Adresse légale', [address, [postal_code, city].filter(Boolean).join(' ')].filter(Boolean).join(', '), 'pin'],
+        ['Forme juridique', legal_form, 'building'],
+        ['Registre du commerce', registration_number, 'document'],
+        ['Tribunal d’immatriculation', registration_court, 'building'],
+        ['Identifiant fiscal', tax_id, 'document'],
+        ['Téléphone de l’établissement', phone, 'phone'],
+        ['Date de la demande', record.submitted_at ? day(record.submitted_at * 1000) : '', 'scroll'],
+        ['Activité principale', activity, 'layers', true],
+    ];
+    return `<section class="admin-establishment admin-field-wide">
+        <div class="admin-establishment-image">${clientImage(record)}</div>
+        <div><div class="admin-section-heading"><h3>${icon('building')} Fiche de l’établissement</h3>${company_status ? badge(company_status) : ''}</div>
+        <dl>${rows.map(([label, value, glyph, wide]) => `<div ${wide ? 'class="admin-field-wide"' : ''}>${icon(glyph)}<div><dt>${escape(label)}</dt><dd>${escape(value || '—')}</dd></div></div>`).join('')}</dl>
+        ${record.pending ? '<a class="admin-secondary" href="https://r-entreprise.tax.gov.ma/rechercheentreprise/" target="_blank" rel="noopener noreferrer">Vérifier sur SIMPL (DGI)</a>' : ''}
+        </div></section>`;
+}
+
+function clientImage(record) {
+    return record.image ? `<img src="/admin/images-clients/${escape(record.image)}" alt="Image de l’établissement">` : icon('building');
+}
+
+function editorSection(title, glyph) {
+    return `<h3 class="admin-field-wide admin-editor-section">${icon(glyph)} ${escape(title)}</h3>`;
+}
+
+function contactDetails(record) {
+    const contact = record.contact ?? {};
+    const address = (prefix = '') => ['address', 'postal', 'city', 'country'].map((name) => contact[prefix + name]).filter(Boolean).join(', ');
+    return input('Téléphone du contact', 'contact_phone', contact.phone || '—', 'readonly')
+        + input('Adresse principale', 'contact_address', address() || '—', 'readonly')
+        + input('Adresse de livraison', 'contact_shipping', address('shipping_') || '—', 'readonly');
+}
+
+function editorFields(resource, record, data) {
+    if (resource === 'clients') {
+        const passwordRule = record.id ? '' : 'required';
+        const details = record.details ?? {};
+        const registryFields = record.pending
+            ? input('Identifiant fiscal', 'tax_id', details.tax_id, 'maxlength="60"')
+                + input('Registre du commerce', 'registration_number', details.registration_number, 'maxlength="100"')
+                + input('Adresse', 'address', details.address, 'maxlength="250"')
+                + input('Activité', 'activity', details.activity, 'maxlength="250"')
+            : '';
+        return registrationDetails(record)
+            + editorSection('Paramètres du compte', 'account')
+            + input(record.pending ? 'Raison sociale' : 'Établissement', 'company', record.company, 'required maxlength="150"')
+            + registryFields
+            + input('Nom du contact', 'name', record.name, 'required maxlength="150"')
+            + input('E-mail professionnel', 'email', record.email, `type="email" required maxlength="254" ${record.id ? 'readonly' : ''}`)
+            + input('Taux de marge sur coût HT (%)', 'margin', (record.margin ?? 0) / 100, 'type="number" min="0" max="1000" step="0.01" required')
+            + (record.id ? '' : input('Mot de passe initial', 'password', '', `type="password" autocomplete="new-password" minlength="12" maxlength="72" ${passwordRule}`))
+            + (record.pending ? '' : checkbox('Accès autorisé', 'enabled', record.enabled ?? true))
+            + '<p class="admin-field-wide admin-help admin-info">Le prix HT du client correspond au coût de base HT majoré de ce taux.</p>'
+            + (record.id ? editorSection('Coordonnées et zone commerciale', 'pin') + contactDetails(record) + input('Zone commerciale', 'zone_display', record.zone || 'Sans zone', 'readonly') : '');
+    }
+    if (resource === 'zones') {
+        return editorSection('Informations de la zone', 'pin')
+            + input('Nom de la zone', 'name', record.name, 'required maxlength="100"')
+            + input('Code unique', 'code', record.code, 'required maxlength="24"')
+            + input('Couleur', 'colour', record.colour ?? '#146b77', 'type="color"')
+            + checkbox('Zone active', 'active', record.active ?? true)
+            + area('Description', 'description', record.description);
+    }
+    if (resource === 'categories') {
+        return editorSection('Informations et arborescence', 'layers')
+            + input('Nom', 'name', record.name, 'required maxlength="250"')
+            + (record.path ? input('Adresse publique', 'public_path', record.path, 'readonly') : input('Identifiant d’URL', 'slug'))
+            + select('Catégorie parente', 'parent', { '': 'Aucune', ...choice(data.parents.filter(({ path }) => path !== record.path), 'path') }, record.parent ?? '')
+            + input('Position', 'position', record.position ?? 0, 'type="number" min="0" max="9999"')
+            + checkbox('Visible dans le catalogue', 'published', record.published ?? true)
+            + input('Visuel (adresse média)', 'image', record.image?.src)
+            + area('Description', 'description', record.description);
+    }
+    if (resource === 'admins') {
+        return editorSection('Identité et permissions', 'shield')
+            + input('Nom', 'name', record.name, 'required maxlength="150"')
+            + input('E-mail', 'email', record.email, `type="email" required maxlength="254" ${record.id ? 'readonly' : ''}`)
+            + input(record.id ? 'Nouveau mot de passe (facultatif)' : 'Mot de passe initial', 'password', '', `type="password" autocomplete="new-password" minlength="12" maxlength="72" ${record.id ? '' : 'required'}`)
+            + (record.id ? checkbox('Accès administrateur actif', 'enabled', record.enabled) : '');
+    }
+
+    const existing = Boolean(record.path);
+    const product = resource === 'products';
+    const gallery = record.gallery?.length ? record.gallery : (record.image ? [record.image] : []);
+    let fields = input('Titre', 'name', record.name, 'required maxlength="250"')
+        + (existing ? input('Adresse publique', 'public_path', record.path, 'readonly') : input('Identifiant d’URL (facultatif)', 'slug'))
+        + checkbox('Publié sur le site', 'published', record.published ?? true)
+        + area('Résumé', 'excerpt', record.excerpt);
+    if (product) {
+        fields += input('Référence', 'sku', record.sku, 'maxlength="100"')
+            + select('Disponibilité', 'availability', availability, record.availability ?? 'request')
+            + input(`Coût de base HT (${data.currency})`, 'cost', record.cost_cents == null ? '' : record.cost_cents / 100, 'type="number" min="0" max="10000000" step="0.01"')
+            + checkbox('Prix provisoire réservé à l’administration', 'provisional_price', record.provisional_price ?? (record.cost_cents == null))
+            + checkbox('Afficher dans les listes du catalogue', 'listed', record.listed ?? true)
+            + `<fieldset class="admin-field-wide admin-categories"><legend>Catégories</legend>${data.categories.map((category) => checkbox(category.name, 'categories', record.categories?.includes(category.path)).replace('name="categories"', `name="categories" value="${escape(category.path)}"`)).join('')}</fieldset>`;
+    } else {
+        fields += select('Type de publication', 'kind', { news: 'Actualité', project: 'Réalisation' }, record.kind ?? 'news')
+            + input('Date', 'date', record.date || new Date().toISOString().slice(0, 10), 'type="date" required');
+    }
+    fields += area('Description', 'description', record.description)
+        + area('Galerie d’images', 'gallery_text', gallery.map((item) => item.src).join('\n'), 'Une adresse par ligne. La première image sert de visuel principal.')
+        + `<div class="admin-field-wide admin-inline-upload"><label>Ajouter un fichier à cette fiche<input type="file" data-inline-upload accept="image/jpeg,image/png,image/webp${product ? ',application/pdf,video/mp4' : ''}"></label><p role="status" data-upload-status></p></div>`;
+    if (product) {
+        fields += area('Caractéristiques techniques', 'features', record.features)
+            + area('Points clés', 'highlights_text', (record.highlights ?? []).join('\n'), 'Jusqu’à quatre points clés, un par ligne.')
+            + area('Documents PDF', 'files_text', (record.files ?? []).map((file) => `${file.name} | ${file.path}`).join('\n'), 'Un document par ligne, sous la forme Titre | adresse du PDF.')
+            + input('Vidéo MP4 (adresse média)', 'video', record.video);
+    }
+    return fields;
+}
+
+const tableLabels = {
+    products: ['Article', 'Référence', 'Coût HT', 'Disponibilité'],
+    categories: ['Catégorie', 'Position', 'Visibilité'],
+    clients: ['Établissement', 'Marge', 'Zone', 'Accès'],
+    documents: ['Publication', 'Type', 'Statut'],
+    quotes: ['Demande', 'Date', 'Montant saisi HT', 'État'],
+    orders: ['Commande', 'Date', 'Total HT', 'État'],
+    zones: ['Zone', 'Code', 'Clients', 'Statut'],
+    admins: ['Administrateur', 'Accès'],
+    activity: ['Opération', 'Ressource', 'Cible', 'Administrateur', 'Date'],
+};
+
+function rowColumns(resource, record, data) {
+    switch (resource) {
+        case 'clients':
+            return [
+                `<div class="admin-client-cell"><span class="admin-client-avatar">${clientImage(record)}</span><div><strong>${escape(record.company)}</strong>${record.recent ? badge('✦ NEW', 'admin-tag--new') : ''}<small>${escape(record.name)} · ${escape(record.email)}</small>${record.ice ? `<small>ICE ${escape(record.ice)}</small>` : ''}</div></div>`,
+                `${(record.margin / 100).toLocaleString('fr')} %`,
+                escape(record.zone || 'Sans zone'),
+                record.archived_at ? badge('Archivé') : record.pending ? badge('En attente', 'admin-tag--pending') : record.enabled ? badge('Actif', 'admin-tag--active') : badge('Suspendu'),
+            ];
+        case 'products':
+            return [
+                `<strong>${escape(record.name)}</strong><small>${escape(record.path)}</small>`,
+                escape(record.sku || '—'),
+                record.cost_cents == null ? 'Sur devis' : escape(money(record.cost_cents, data.currency)) + (record.provisional_price ? badge('Provisoire', 'admin-tag--pending') : ''),
+                badge(record.published === false ? 'Brouillon' : availability[record.availability ?? 'request']),
+            ];
+        case 'categories':
+            return [`<strong>${escape(record.name)}</strong><small>${escape(record.path)}</small>`, record.position ?? 0, badge(record.published === false ? 'Masquée' : 'Visible')];
+        case 'zones':
+            return [`<strong>${escape(record.name)}</strong><small>${escape(record.description)}</small>`, escape(record.code), record.clients, badge(record.active ? 'Active' : 'Inactive')];
+        case 'documents':
+            return [
+                `<strong>${escape(record.name)}</strong><small>${escape(record.path)}</small>`,
+                record.kind === 'project' ? 'Réalisation' : 'Actualité',
+                badge(record.published === false ? 'Brouillon' : 'Publié'),
+            ];
+        case 'activity':
+            return [escape(record.operation), escape(record.resource), escape(record.subject), escape(record.name), escape(dateTime(record.created_at * 1000))];
+        case 'admins':
+            return [`<strong>${escape(record.name)}</strong><small>${escape(record.email)}</small>`, badge(record.enabled ? 'Actif' : 'Suspendu')];
+        case 'orders':
+        case 'quotes':
+            return [
+                `<strong>${resource === 'orders' ? 'Commande' : 'Demande'} n°${record.id}</strong><small>${escape(record.company)} · ${escape(record.email)}</small>`,
+                escape(day(resource === 'orders' ? record.created_at * 1000 : record.created)),
+                escape(money(record.total, record.currency)),
+                badge((resource === 'orders' ? orderStatuses : statuses)[record.status]),
+            ];
+    }
+}
+
+function rowActions(resource, record, index) {
+    const action = (mode, label, glyph) => `<button type="button" class="admin-icon-button" data-edit="${index}" data-mode="${mode}" title="${label}" aria-label="${label}">${icon(glyph)}</button>`;
+    if (resource === 'activity') return '';
+    if (resource === 'clients') {
+        if (record.archived_at) return action('view', 'Consulter', 'eye') + action('restore', 'Restaurer', 'archive');
+        return action('view', 'Consulter', 'eye')
+            + action('edit', record.pending ? 'Examiner et valider' : 'Modifier', 'edit')
+            + action('password', 'Réinitialiser le mot de passe', 'lock')
+            + action('zone', 'Affecter une zone', 'pin')
+            + action('photo', 'Image de l’établissement', 'image')
+            + action('archive', 'Archiver', 'archive');
+    }
+    if (resource === 'orders' || resource === 'quotes') return action('edit', 'Consulter et gérer', 'eye');
+    return action('edit', 'Modifier', 'edit') + (resource === 'products' ? action('price', 'Modifier le prix', 'sliders') : '');
+}
+
+function statsReport(data) {
+    const metrics = (items) => `<div class="admin-overview">${items.map(([label, value]) => `<div class="admin-card admin-stat"><strong>${escape(value)}</strong><span>${escape(label)}</span></div>`).join('')}</div>`;
+    const chart = (rows, currency) => {
+        const points = rows.slice(-45);
+        const maximum = Math.max(1, ...points.map((item) => item.revenue));
+        return `<div class="admin-chart" role="group" aria-label="Évolution journalière HT">${points.map((item) => {
+            const label = `${day(item.label + 'T12:00:00')} · ${money(item.revenue, currency)}`;
+            return `<button type="button" style="--bar-size:${Math.max(2, item.revenue / maximum * 100)}%" aria-label="${escape(label)}" title="${escape(label)}" data-chart-label="${escape(label)}"><span></span></button>`;
+        }).join('')}</div><p class="admin-help" data-chart-output aria-live="polite">Sélectionnez une barre pour afficher le détail.</p>`;
+    };
+    const totalClients = metrics([['Clients', data.clients.total], ['Actifs', data.clients.active], ['Nouveaux · 7 jours', data.clients.recent], ['Sans zone', data.clients.unassigned]]);
+    const groups = Object.entries(data.sales).map(([currency, report]) => {
+        const { totals, timeline } = report;
+        const rankings = { clients: 'Clients', zones: 'Zones', categories: 'Catégories', products: 'Produits' };
+        return `<section class="admin-card admin-report"><h2>Ventes HT · ${escape(currency)}</h2>
+            ${metrics([['Chiffre d’affaires HT', money(totals.revenue, currency)], ['Commandes', totals.orders], ['Panier moyen HT', money(totals.revenue / totals.orders, currency)], ['Quantités vendues', totals.quantity]])}
+            ${chart(timeline, currency)}
+            <div class="admin-report-rank">${Object.entries(rankings).map(([key, title]) => `<details><summary>${title}</summary><ul>${report[key].map((item) => `<li><strong>${escape(item.label)}</strong><span>${escape(money(item.revenue, currency))} · ${item.quantity} unité(s)${item.orders ? ` · ${item.orders} commande(s) · moyenne ${escape(money(item.revenue / item.orders, currency))} · dernière vente ${escape(day(item.latest + 'T12:00:00'))}` : ''}</span></li>`).join('')}</ul></details>`).join('')}</div>
+        </section>`;
+    }).join('');
+    const unsold = data.products.filter(({ path }) => !data.sold.includes(path));
+    return `${totalClients}${groups || '<p class="admin-card admin-empty">Aucune commande confirmée ou livrée pour ces filtres.</p>'}
+        <details class="admin-card"><summary>Produits sans vente pour ces filtres (${unsold.length})</summary><ul>${unsold.map(({ name }) => `<li>${escape(name)}</li>`).join('')}</ul></details>`;
+}
+
+export function mountAdmin(root) {
+    const content = root.querySelector('[data-admin-content]');
+    const title = root.querySelector('[data-admin-title]');
+    const description = root.querySelector('[data-admin-description]');
+    const create = root.querySelector('[data-admin-create]');
+    const notice = root.querySelector('[data-admin-notice]');
+    const dialog = root.querySelector('[data-admin-dialog]');
+    const editor = root.querySelector('[data-admin-editor]');
+    const editorError = root.querySelector('[data-editor-error]');
+    const editorSave = root.querySelector('[data-editor-save]');
+    const token = root.dataset.token;
+    let resource;
+    let data;
+    let page = 1;
+    let query = '';
+    let filter = '';
+    let sort = '';
+    let zone = '';
+    let section = 'overview';
+    let searchTimer;
+    let requestId = 0;
+    let editing;
+    let mode;
+    let dirty = false;
+    let closing = false;
+    let preview;
+    let busy = false;
+    let noticeTimer;
+
+    const api = async (target, payload) => {
+        const headers = { Accept: 'application/json' };
+        if (payload !== undefined) headers['X-CSRF-Token'] = token;
+        const options = { headers, credentials: 'same-origin' };
+        if (payload !== undefined) {
+            options.method = 'POST';
+            options.body = payload instanceof FormData ? payload : JSON.stringify(payload);
+            if (!(payload instanceof FormData)) headers['Content-Type'] = 'application/json';
+        }
+        const response = await fetch('/admin/api/' + target, options);
+        const result = await response.json();
+        if (!response.ok) throw new Error(result.error || 'Impossible de traiter cette demande.');
+        return result;
+    };
+
+    const tell = (message, error = false) => {
+        clearTimeout(noticeTimer);
+        notice.textContent = message;
+        notice.hidden = false;
+        notice.classList.toggle('is-error', error);
+        noticeTimer = setTimeout(() => { notice.hidden = true; }, 5500);
+    };
+
+    const renderRows = () => {
+        const target = content.querySelector('[data-records]');
+        if (!target) return;
+        const hasActions = resource !== 'activity';
+        page = data.page.number;
+        const rows = data.items.map((record, index) => `<tr>
+            ${rowColumns(resource, record, data).map((column) => `<td>${column}</td>`).join('')}
+            ${hasActions ? `<td><div class="admin-row-actions">${rowActions(resource, record, index)}</div></td>` : ''}</tr>`);
+        const labels = tableLabels[resource];
+        target.innerHTML = rows.length
+            ? `<div class="admin-table-scroll" tabindex="0"><table><thead><tr>${labels.map((label) => `<th scope="col">${label}</th>`).join('')}${hasActions ? '<th scope="col">Actions</th>' : ''}</tr></thead><tbody>${rows.join('')}</tbody></table></div>`
+            : '<p class="admin-empty">Aucun résultat pour cette recherche.</p>';
+        content.querySelector('[data-pagination]').innerHTML = `<span>${data.page.total} résultat(s)</span><div>
+            <button class="admin-secondary" type="button" data-page="-1" ${page === 1 ? 'disabled' : ''}>Précédent</button>
+            <span>${page} / ${data.page.count}</span>
+            <button class="admin-secondary" type="button" data-page="1" ${page === data.page.count ? 'disabled' : ''}>Suivant</button></div>`;
+    };
+
+    const render = () => {
+        if (resource === 'overview') {
+            const stats = [
+                ['products', 'Articles au catalogue', data.products], ['clients', 'Comptes clients', data.clients],
+                ['quotes', 'Devis à traiter', data.requests], ['pending', 'Inscriptions en attente', data.pending],
+            ];
+            content.innerHTML = `<div class="admin-overview">${stats.map(([target, label, count]) => `<a class="admin-card admin-stat" href="#${target}"><strong>${count}</strong><span>${label}</span></a>`).join('')}</div>
+                <section class="admin-card admin-quick"><h2>Gérer le site</h2><p>Actualisez le catalogue ou adaptez les textes et l’identité visuelle.</p><div><a class="admin-primary" href="#products">Gérer les articles</a><a class="admin-secondary" href="#settings">Modifier les contenus</a></div></section>`;
+        } else if (resource === 'stats') {
+            content.innerHTML = `<form class="admin-card admin-form-grid admin-stat-filters" data-stats-form>
+                ${select('Période', 'period', { '': 'Toutes les dates', today: 'Aujourd’hui', week: 'Cette semaine', month: 'Ce mois', year: 'Cette année', custom: 'Période personnalisée' }, '')}
+                ${input('Du', 'from', '', 'type="date" disabled')}${input('Au', 'to', '', 'type="date" disabled')}
+                ${select('Client', 'client', { '': 'Tous les clients', ...choice(data.accounts, 'id', 'name') }, '')}
+                ${select('Zone', 'zone', { '': 'Toutes les zones', 0: 'Sans zone', ...choice(data.zones, 'id') }, '')}
+                ${select('Catégorie', 'category', { '': 'Toutes les catégories', ...choice(data.categories, 'path') }, '')}
+                ${select('Produit', 'product', { '': 'Tous les produits', ...choice(data.products, 'path') }, '')}
+                <div class="admin-filter-submit"><button class="admin-primary" type="submit">Appliquer les filtres</button></div></form>
+                <div class="admin-report-stack" data-stats-results>${statsReport(data)}</div>`;
+        } else if (resource === 'media') {
+            content.innerHTML = `<form class="admin-card admin-upload" data-upload><label>Importer un fichier <input name="file" type="file" required accept="image/png,image/jpeg,image/webp,application/pdf,video/mp4"></label><button class="admin-primary" type="submit">Importer</button></form>
+                <div class="admin-media-grid">${data.items.map((item) => `<article class="admin-card"><div class="admin-media-preview">${item.type.startsWith('image/') ? `<img src="${escape(item.path)}" alt="" loading="lazy">` : `<span>${item.type === 'application/pdf' ? 'PDF' : 'MP4'}</span>`}</div><strong>${escape(item.name)}</strong><label>Adresse du média <input readonly value="${escape(item.path)}"></label><a class="admin-secondary" href="${escape(item.path)}" target="_blank" rel="noopener">Ouvrir</a></article>`).join('')}</div>
+                ${data.items.length ? '' : '<p class="admin-card">Les fichiers importés apparaîtront ici.</p>'}`;
+        } else if (resource === 'settings') {
+            content.innerHTML = `<div class="admin-settings">${Object.entries(data.groups).map(([group, fields], index) => {
+                const items = Object.entries(fields).map(([key, [label, , type]]) => {
+                    const value = data.values[key];
+                    if (type === 'textarea') return area(label, key, value);
+                    if (type === 'font' || type === 'currency') return select(label, key, type === 'font' ? data.fonts : data.currencies, value);
+                    if (type === 'color') return input(label, key, value, 'type="color"');
+                    if (type === 'switch') return select(label, key, { '': 'Choisir', 1: 'Activé', 0: 'Désactivé' }, value);
+                    if (type === 'tax') return input(label, key, value, 'type="number" min="0" max="100" step="0.01" required');
+                    if (type === 'video') return input(label, key, value);
+                    return input(label, key, value, type === 'email' ? 'type="email" required' : 'required');
+                }).join('');
+                return `<details class="admin-card" ${index === 0 ? 'open' : ''}><summary>${escape(group)}</summary><form data-settings-form data-group="${escape(group)}"><div class="admin-form-grid">${items}</div><button type="submit" class="admin-primary">Enregistrer ce groupe</button></form></details>`;
+            }).join('')}</div>`;
+        } else {
+            const filters = {
+                clients: { '': 'Tous', pending: 'En attente', active: 'Actifs', suspended: 'Suspendus', archived: 'Archivés' },
+                products: { '': 'Tous', missing: 'Sans prix', provisional: 'Prix provisoires', unpublished: 'Brouillons' },
+                orders: { '': 'Toutes', ...orderStatuses },
+                quotes: { '': 'Tous', ...statuses },
+            }[resource];
+            content.innerHTML = `<section class="admin-card admin-list">
+                <div class="admin-list-head">
+                    <label>Rechercher<input type="search" name="q" data-admin-search maxlength="140" value="${escape(query)}" placeholder="Nom, référence ou e-mail…"></label>
+                    ${section !== 'pending' && filters ? select('Filtrer', 'filter', filters, filter) : ''}
+                    ${resource === 'clients' ? select('Zone', 'zone', { '': 'Toutes les zones', 0: 'Sans zone', ...choice(data.zones, 'id') }, zone) : ''}
+                    ${select('Trier', 'sort', { '': 'Ordre par défaut', asc: 'A à Z', desc: 'Z à A' }, sort)}
+                    ${resource === 'products' ? '<button type="button" class="admin-secondary" data-estimate>Préparer les prix manquants</button>' : ''}
+                </div>
+                <div data-records></div><div class="admin-pagination" data-pagination aria-live="polite"></div>
+            </section>`;
+            renderRows();
+        }
+    };
+
+    const updatePending = (count) => {
+        const badge = root.querySelector('[data-pending-count]');
+        badge.hidden = count === 0;
+        badge.textContent = count;
+    };
+    const listUrl = () => resource + '?' + new URLSearchParams({ q: query, page, filter, sort, zone });
+
+    const refreshRows = async () => {
+        const id = ++requestId;
+        content.setAttribute('aria-busy', 'true');
+        try {
+            const result = await api(listUrl());
+            if (id !== requestId) return;
+            data = result;
+            renderRows();
+        } catch (error) {
+            if (id === requestId) tell(error.message, true);
+        } finally {
+            if (id === requestId) content.setAttribute('aria-busy', 'false');
+        }
+    };
+
+    const load = async (target, reset = true) => {
+        clearTimeout(searchTimer);
+        section = target;
+        resource = target === 'pending' ? 'clients' : target;
+        if (reset) {
+            page = 1;
+            query = sort = zone = '';
+            filter = target === 'pending' ? 'pending' : '';
+        }
+        const id = ++requestId;
+        const [name, intro, action] = sections[target];
+        title.textContent = name;
+        root.querySelector('[data-admin-crumb]').textContent = name;
+        description.textContent = intro;
+        create.textContent = action || '';
+        create.hidden = !action;
+        create.disabled = true;
+        root.querySelectorAll('[data-section]').forEach((link) => {
+            if (link.dataset.section === target) link.setAttribute('aria-current', 'page');
+            else link.removeAttribute('aria-current');
+        });
+        content.setAttribute('aria-busy', 'true');
+        content.innerHTML = '<div class="admin-card admin-skeleton" role="status"><span>Chargement des données…</span><i></i><i></i><i></i></div>';
+        try {
+            const result = await api(Object.hasOwn(tableLabels, resource) ? listUrl() : resource);
+            if (id !== requestId) return;
+            data = result;
+            if (Object.hasOwn(data, 'pending')) updatePending(data.pending);
+            render();
+        } catch (error) {
+            if (id === requestId) {
+                tell(error.message, true);
+                content.innerHTML = '<button class="admin-secondary" data-retry type="button">Réessayer</button>';
+            }
+        } finally {
+            if (id === requestId) {
+                content.setAttribute('aria-busy', 'false');
+                create.disabled = false;
+            }
+        }
+    };
+
+    const navigate = () => {
+        if (dialog.open) {
+            history.replaceState(null, '', '#' + section);
+            return;
+        }
+        const target = location.hash.slice(1);
+        load(Object.hasOwn(sections, target) ? target : 'overview');
+    };
+
+    const openEditor = (record = {}, action = 'edit') => {
+        editing = record;
+        mode = action;
+        dirty = closing = false;
+        editor.classList.toggle('admin-editor--client', resource === 'clients');
+        editorError.textContent = '';
+        editorSave.hidden = action === 'view';
+        editorSave.textContent = ({ archive: 'Archiver le compte', restore: 'Restaurer le compte', estimate: 'Créer les prix provisoires' })[action]
+            || (resource === 'clients' && record.pending && action === 'edit' ? 'Valider le compte' : 'Enregistrer');
+        const identity = record.name || record.company || '';
+        const caption = { password: 'Réinitialiser le mot de passe', zone: 'Affecter une zone commerciale', photo: 'Image de l’établissement', archive: 'Archiver le compte', restore: 'Restaurer le compte', price: 'Modifier le prix HT', estimate: 'Préparer les prix provisoires' }[action];
+        root.querySelector('[data-editor-title]').textContent = caption || ({ quotes: `Demande n°${record.id}`, orders: `Commande n°${record.id}` })[resource] || identity || create.textContent;
+        root.querySelector('[data-editor-description]').textContent = (caption || ['orders', 'quotes'].includes(resource)) && identity ? identity : sections[section][1];
+        let fields;
+        if (action === 'password') {
+            fields = editorSection('Nouveaux identifiants', 'lock')
+                + input('Nouveau mot de passe', 'password', '', 'type="password" autocomplete="new-password" required minlength="12" maxlength="72"')
+                + input('Confirmer le mot de passe', 'confirmation', '', 'type="password" autocomplete="new-password" required minlength="12" maxlength="72"')
+                + '<div class="admin-field-wide admin-password-tools"><button type="button" class="admin-secondary" data-password-show>Afficher</button><button type="button" class="admin-secondary" data-password-generate>Générer un mot de passe</button><label>Robustesse <meter data-password-strength min="0" max="4" value="0"></meter></label></div>';
+        } else if (action === 'zone') {
+            fields = input('Zone actuelle', 'current_zone', record.zone || 'Sans zone', 'readonly')
+                + select('Nouvelle zone', 'zone_id', { '': 'Sans zone', ...choice(data.zones.filter((entry) => entry.active || entry.id === record.zone_id), 'id') }, record.zone_id ?? '')
+                + input('Rechercher une zone', 'zone_search', '', 'type="search" data-zone-search');
+        } else if (action === 'photo') {
+            fields = `<div class="admin-field-wide admin-photo-editor"><div class="admin-establishment-image" data-client-preview>${clientImage(record)}</div>
+                <label class="admin-inline-upload" data-photo-drop>Déposer une image ou parcourir<input type="file" name="file" data-client-photo accept="image/jpeg,image/png,image/webp" required><small>Formats JPEG, PNG ou WebP · 5 Mo maximum</small></label>
+                ${record.image ? '<button type="button" class="admin-danger" data-remove-photo>Retirer l’image</button>' : ''}</div>`;
+        } else if (action === 'archive' || action === 'restore') {
+            fields = `<p class="admin-field-wide admin-info">${action === 'archive' ? 'L’accès sera suspendu immédiatement. L’historique des devis et commandes sera conservé.' : 'Le compte réapparaîtra dans la liste. L’activation de son accès reste à votre décision.'}</p>`;
+        } else if (action === 'price') {
+            fields = input(`Coût de base HT (${data.currency})`, 'cost', record.cost_cents == null ? '' : record.cost_cents / 100, 'type="number" min="0" max="10000000" step="0.01"')
+                + checkbox('Prix provisoire réservé à l’administration', 'provisional_price', record.provisional_price ?? (record.cost_cents == null));
+        } else if (action === 'estimate') {
+            fields = '<p class="admin-field-wide admin-info">Cette opération remplit les coûts manquants avec une valeur indicative par catégorie. Les coûts saisis restent inchangés. Chaque proposition doit être vérifiée avant sa publication.</p>';
+        } else if (resource === 'quotes' || resource === 'orders') {
+            const order = resource === 'orders';
+            const allowed = order ? { new: ['confirmed', 'cancelled'], confirmed: ['fulfilled', 'cancelled'] }[record.status] ?? [] : Object.keys(statuses);
+            const options = order ? orderStatuses : statuses;
+            const next = Object.fromEntries([record.status, ...allowed].map((key) => [key, options[key]]));
+            fields = `<div class="admin-field-wide admin-info"><p><strong>${escape(record.company)}</strong> · ${escape(record.email)}</p>
+                <ul>${record.lines.map((item) => `<li>${item.quantity} × ${escape(item.name)}${item.unit == null ? '' : ' · ' + escape(money(item.unit, record.currency)) + ' HT'}</li>`).join('')}</ul>
+                <p><strong>${escape(money(record.total, record.currency))} HT</strong>${order ? ' · ' + escape(money(record.total + record.tax, record.currency)) + ' TTC' : ''}</p>
+                ${order ? `<p>${['shipping_address', 'shipping_city', 'shipping_country', 'phone'].map((key) => escape(record.contact[key])).filter(Boolean).join(' · ')}</p>` : `<p>${escape(record.message)}</p>`}</div>`
+                + (allowed.length ? select('État', 'status', next, record.status) : input('État', 'final_status', options[record.status], 'readonly'));
+            editorSave.hidden = !allowed.length;
+        } else {
+            fields = editorFields(resource, record, data);
+        }
+        const canDelete = action === 'edit' && ((record.path && ['products', 'documents', 'categories'].includes(resource)) || (record.id && resource === 'zones'));
+        const footer = canDelete
+            ? `<div class="admin-editor-utilities admin-field-wide">${record.path && record.published !== false ? `<a href="${escape(record.path)}" target="_blank" rel="noopener">Voir la page publique</a>` : ''}<button type="button" class="admin-danger" data-delete>Supprimer</button></div>`
+            : '';
+        root.querySelector('[data-editor-fields]').innerHTML = `<div class="admin-form-grid">${fields}${footer}</div>`;
+        if (action === 'view') {
+            editor.querySelectorAll('input, select, textarea').forEach((field) => { field.disabled = true; });
+        }
+        dialog.showModal();
+    };
+
+    const saveEditor = async (payload, target = resource) => {
+        busy = true;
+        editorSave.disabled = true;
+        editorError.textContent = '';
+        try {
+            const response = await api(target, payload);
+            dialog.close();
+            tell(payload.action === 'estimate' ? `${response.result} prix provisoire(s) enregistré(s).` : resource === 'clients' && editing.pending && mode === 'edit'
+                ? 'Compte validé. Le client peut se connecter.'
+                : payload.action === 'delete' ? 'L’élément a été supprimé.' : 'Modifications enregistrées.');
+            await load(section, false);
+            if (resource === 'clients') {
+                const overview = await api('overview').catch(() => null);
+                if (overview) updatePending(overview.pending);
+            }
+        } catch (error) {
+            editorError.textContent = error.message;
+        } finally {
+            busy = false;
+            editorSave.disabled = false;
+        }
+    };
+
+    const closeEditor = () => {
+        if (busy) return;
+        if (dirty && !closing) {
+            closing = true;
+            editorError.textContent = 'Des modifications sont en cours. Fermez une seconde fois pour les abandonner.';
+            return;
+        }
+        dialog.close();
+    };
+
+    window.addEventListener('hashchange', navigate);
+    create.addEventListener('click', () => openEditor());
+    dialog.addEventListener('cancel', (event) => {
+        event.preventDefault();
+        closeEditor();
+    });
+    dialog.addEventListener('close', () => {
+        if (preview) URL.revokeObjectURL(preview);
+        preview = null;
+    });
+    root.addEventListener('click', (event) => {
+        const button = event.target.closest('button');
+        if (!button) return;
+        if (button.hasAttribute('data-editor-close')) closeEditor();
+        if (button.hasAttribute('data-retry')) load(section, false);
+        if (button.hasAttribute('data-estimate')) openEditor({}, 'estimate');
+        if (button.hasAttribute('data-edit')) openEditor(data.items[Number(button.dataset.edit)], button.dataset.mode);
+        if (button.hasAttribute('data-chart-label')) {
+            button.closest('.admin-report').querySelector('[data-chart-output]').textContent = button.dataset.chartLabel;
+        }
+        if (button.hasAttribute('data-page')) {
+            page += Number(button.dataset.page);
+            button.disabled = true;
+            refreshRows();
+        }
+        if (button.matches('[data-delete], [data-remove-photo]') && !busy) {
+            if (button.dataset.confirm !== 'true') {
+                button.dataset.confirm = 'true';
+                button.textContent = 'Confirmer le retrait';
+            } else if (button.hasAttribute('data-remove-photo')) {
+                saveEditor({ action: 'image', id: editing.id, image: null });
+            } else {
+                saveEditor({ action: 'delete', path: editing.path, id: editing.id });
+            }
+        }
+        if (button.hasAttribute('data-password-show')) {
+            const show = editor.elements.password.type === 'password';
+            editor.elements.password.type = editor.elements.confirmation.type = show ? 'text' : 'password';
+            button.textContent = show ? 'Masquer' : 'Afficher';
+        }
+        if (button.hasAttribute('data-password-generate')) {
+            const bytes = crypto.getRandomValues(new Uint8Array(18));
+            const password = 'Aa1!' + [...bytes].map((byte) => byte.toString(16).padStart(2, '0')).join('');
+            editor.elements.password.value = editor.elements.confirmation.value = password;
+            editor.elements.password.dispatchEvent(new Event('input', { bubbles: true }));
+        }
+    });
+
+    content.addEventListener('input', (event) => {
+        if (event.target.matches('[data-admin-search]')) {
+            query = event.target.value.trim();
+            page = 1;
+            clearTimeout(searchTimer);
+            searchTimer = setTimeout(refreshRows, 220);
+        }
+    });
+
+    content.addEventListener('change', (event) => {
+        if (event.target.matches('[data-stats-form] [name=period]')) {
+            const custom = event.target.value === 'custom';
+            event.target.form.elements.from.disabled = event.target.form.elements.to.disabled = !custom;
+            event.target.form.elements.from.required = event.target.form.elements.to.required = custom;
+            return;
+        }
+        if (!event.target.closest('.admin-list-head')) return;
+        if (event.target.name === 'filter') filter = event.target.value;
+        if (event.target.name === 'sort') sort = event.target.value;
+        if (event.target.name === 'zone') zone = event.target.value;
+        page = 1;
+        refreshRows();
+    });
+
+    editor.addEventListener('input', (event) => {
+        if (event.target.hasAttribute('data-zone-search')) {
+            const term = event.target.value.toLowerCase();
+            Array.from(editor.elements.zone_id.options).forEach((option) => {
+                option.hidden = Boolean(option.value && !option.textContent.toLowerCase().includes(term));
+            });
+            return;
+        }
+        dirty = true;
+        if (closing) editorError.textContent = '';
+        closing = false;
+        if (mode === 'password') {
+            const password = editor.elements.password.value;
+            editor.querySelector('[data-password-strength]').value = password.length < 12 ? 0
+                : [/[a-z]/, /[A-Z]/, /\d/, /[^a-z\d]/i].filter((pattern) => pattern.test(password)).length;
+        }
+    });
+
+    editor.addEventListener('submit', (event) => {
+        event.preventDefault();
+        if (busy || editorSave.hidden) return;
+        const values = new FormData(editor);
+        if (mode === 'photo') {
+            values.set('id', String(editing.id));
+            saveEditor(values, 'client-image');
+            return;
+        }
+        const payload = Object.fromEntries(values);
+        if (editing.path) payload.path = editing.path;
+        if (editing.id) payload.id = editing.id;
+        if (mode !== 'edit') payload.action = mode;
+        if (mode === 'zone') payload.zone_id = payload.zone_id ? Number(payload.zone_id) : null;
+        for (const flag of ['published', 'listed', 'enabled', 'active', 'provisional_price']) payload[flag] = values.has(flag);
+        if (resource === 'clients' && editing.pending && mode === 'edit') payload.enabled = true;
+        if (resource === 'products' && mode === 'edit') payload.categories = values.getAll('categories');
+        if (resource === 'orders' && payload.status === editing.status) {
+            editorError.textContent = 'Sélectionnez le nouveau statut.';
+            return;
+        }
+        saveEditor(payload);
+    });
+
+    const showPhoto = (field) => {
+        if (preview) URL.revokeObjectURL(preview);
+        const photo = field.files[0];
+        if (!photo || !['image/png', 'image/jpeg', 'image/webp'].includes(photo.type) || photo.size > 5_000_000) {
+            field.value = '';
+            editorError.textContent = 'Sélectionnez une image JPEG, PNG ou WebP de 5 Mo maximum.';
+            return;
+        }
+        editorError.textContent = '';
+        preview = URL.createObjectURL(photo);
+        const image = document.createElement('img');
+        image.src = preview;
+        image.alt = 'Aperçu de l’image à importer';
+        editor.querySelector('[data-client-preview]').replaceChildren(image);
+        dirty = true;
+    };
+    editor.addEventListener('dragover', (event) => {
+        if (event.target.closest('[data-photo-drop]')) event.preventDefault();
+    });
+    editor.addEventListener('drop', (event) => {
+        if (!event.target.closest('[data-photo-drop]')) return;
+        event.preventDefault();
+        const field = editor.querySelector('[data-client-photo]');
+        field.files = event.dataTransfer.files;
+        showPhoto(field);
+    });
+
+    editor.addEventListener('change', async (event) => {
+        const field = event.target;
+        if (field.matches('[data-client-photo]')) {
+            showPhoto(field);
+            return;
+        }
+        if (!field.matches('[data-inline-upload]') || !field.files[0] || busy) return;
+        const status = editor.querySelector('[data-upload-status]');
+        const payload = new FormData();
+        payload.append('file', field.files[0]);
+        editorSave.disabled = true;
+        busy = true;
+        status.textContent = 'Import en cours…';
+        try {
+            const { item } = await api('media', payload);
+            if (item.type === 'video/mp4') {
+                if (!editor.elements.video) throw new Error('Les publications utilisent des images. La vidéo est disponible dans la médiathèque.');
+                editor.elements.video.value = item.path;
+            } else {
+                const document = item.type === 'application/pdf';
+                const target = document ? editor.elements.files_text : editor.elements.gallery_text;
+                if (!target) throw new Error('Les publications utilisent des images. Le PDF est disponible dans la médiathèque.');
+                const line = document ? item.name.replace(/[|\r\n]+/g, ' ') + ' | ' + item.path : item.path;
+                target.value = [target.value.trim(), line].filter(Boolean).join('\n');
+            }
+            status.textContent = 'Fichier ajouté à la fiche. Enregistrez pour le publier.';
+        } catch (error) {
+            status.textContent = error.message;
+        } finally {
+            busy = false;
+            editorSave.disabled = false;
+            field.value = '';
+        }
+    });
+
+    content.addEventListener('submit', async (event) => {
+        const form = event.target;
+        if (!form.matches('[data-settings-form], [data-upload], [data-stats-form]')) return;
+        event.preventDefault();
+        const button = form.querySelector('button[type="submit"]');
+        if (button.disabled) return;
+        button.disabled = true;
+        const values = new FormData(form);
+        try {
+            if (form.matches('[data-stats-form]')) {
+                const result = await api('stats?' + new URLSearchParams(values));
+                if (section === 'stats') content.querySelector('[data-stats-results]').innerHTML = statsReport(result);
+            } else if (form.matches('[data-upload]')) {
+                await api('media', values);
+                tell('Fichier importé.');
+                await load('media');
+            } else {
+                await api('settings', { group: form.dataset.group, values: Object.fromEntries(values) });
+                tell('Ce groupe a été enregistré.');
+            }
+        } catch (error) {
+            tell(error.message, true);
+        } finally {
+            button.disabled = false;
+        }
+    });
+
+    navigate();
+    if (section !== 'overview') api('overview').then((result) => updatePending(result.pending)).catch(() => {});
+}

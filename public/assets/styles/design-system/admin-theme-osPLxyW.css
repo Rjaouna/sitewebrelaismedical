@@ -1,0 +1,50 @@
+:root {
+    --admin-bg: #f8fafc;
+    --admin-surface: #fff;
+    --admin-ink: #0f172a;
+    --admin-muted: #64748b;
+    --admin-line: #e2e8f0;
+    --admin-field-border: #8292a6;
+    --admin-accent: #0f766e;
+    --admin-accent-hover: #115e59;
+    --admin-teal-soft: #f0fdfa;
+    --admin-chart-area: #dff3ef;
+    --admin-chart-blue: #557fba;
+    --admin-chart-violet: #8774b6;
+    --admin-chart-ochre: #bd8a47;
+    --admin-chart-gray: #8492a5;
+    --admin-radius: 8px;
+    --admin-control-radius: 6px;
+    --admin-shadow: 0 8px 24px rgb(15 23 42 / .1);
+    --admin-space-1: 4px;
+    --admin-space-2: 8px;
+    --admin-space-3: 12px;
+    --admin-space-4: 16px;
+    --admin-space-5: 24px;
+    --admin-space-6: 32px;
+    --admin-control-height: 36px;
+    --admin-gutter: var(--admin-space-6);
+    --admin-sidebar-width: 240px;
+    --admin-columns: 4;
+    --admin-grid-gap: var(--admin-space-4);
+}
+
+.admin-page {
+    --rm-body-size: .875rem;
+    --rm-small-size: .8125rem;
+    --rm-caption-size: .75rem;
+    --rm-badge-size: .75rem;
+    --rm-button-size: .875rem;
+    --rm-h1-size: clamp(1.5rem, 1.35rem + .35vw, 1.75rem);
+    --rm-h2-size: 1.125rem;
+    --rm-h3-size: 1.125rem;
+    --rm-h4-size: 1rem;
+    --rm-h5-size: 1rem;
+    --rm-focus: var(--admin-accent);
+
+    background: var(--admin-bg);
+    color: var(--admin-ink);
+    font-family: var(--rm-font);
+    font-size: var(--rm-body-size);
+    line-height: 1.5;
+}

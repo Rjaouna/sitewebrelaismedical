@@ -1,0 +1,50 @@
+{
+    "app": {
+        "path": "\/assets\/app-04ZH-Xt.js",
+        "type": "js"
+    },
+    "\/assets\/commerce.js": {
+        "path": "\/assets\/commerce-9lUvlqz.js",
+        "type": "js"
+    },
+    "\/assets\/assembly.js": {
+        "path": "\/assets\/assembly-kFxsZHU.js",
+        "type": "js"
+    },
+    "\/assets\/lib\/gsap\/gsap-core.js": {
+        "path": "\/assets\/lib\/gsap\/gsap-core-ZBApq1l.js",
+        "type": "js"
+    },
+    "\/assets\/lib\/gsap\/CSSPlugin.js": {
+        "path": "\/assets\/lib\/gsap\/CSSPlugin-rpJxz_e.js",
+        "type": "js"
+    },
+    "\/assets\/lib\/gsap\/Observer.js": {
+        "path": "\/assets\/lib\/gsap\/Observer-mmJcE1z.js",
+        "type": "js"
+    },
+    "\/assets\/admin.js": {
+        "path": "\/assets\/admin-r5GGS56.js",
+        "type": "js"
+    },
+    "\/assets\/admin-field-pickers.js": {
+        "path": "\/assets\/admin-field-pickers-aiBm6Mp.js",
+        "type": "js"
+    },
+    "\/assets\/admin-rich-text.js": {
+        "path": "\/assets\/admin-rich-text-rRev_u2.js",
+        "type": "js"
+    },
+    "\/assets\/lib\/tiptap\/editor.js": {
+        "path": "\/assets\/lib\/tiptap\/editor-0e2C8yl.js",
+        "type": "js"
+    },
+    "gsap": {
+        "path": "\/assets\/lib\/gsap\/index-WpOxHRe.js",
+        "type": "js"
+    },
+    "gsap\/ScrollTrigger": {
+        "path": "\/assets\/lib\/gsap\/ScrollTrigger--YCNUjr.js",
+        "type": "js"
+    }
+}
