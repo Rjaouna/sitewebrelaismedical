@@ -3,6 +3,10 @@
 {% set heroVariants = image_srcset(settings.hero_image) %}
 {% set heroSizes = settings.hero_video ? '(max-width: 675px) 1120px, 100vw' : '(max-width: 675px) 100vw, 56vw' %}
 
+{% block page_styles %}
+    <link rel="stylesheet" href="{{ asset('styles/bed-showcase.css') }}">
+{% endblock %}
+
 {% block preloads %}
     <link rel="preload" href="{{ asset(settings.hero_image) }}" as="image"{% if heroVariants %} imagesrcset="{{ heroVariants }}" imagesizes="{{ heroSizes }}"{% endif %} fetchpriority="high">
 {% endblock %}

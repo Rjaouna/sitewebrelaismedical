@@ -1,97 +1,42 @@
 {% import 'site/_ui.html.twig' as ui %}
-{% set chapters = [0, 0.30, 0.51, 0.71, 0.86, 0.995] %}
-{% set highlights = [
-    {icon: 'sliders', title: settings.bed_highlight_1, detail: settings.bed_highlight_1_detail},
-    {icon: 'shield', title: settings.bed_highlight_2, detail: settings.bed_highlight_2_detail},
-    {icon: 'mattress', title: settings.bed_highlight_3, detail: settings.bed_highlight_3_detail},
-    {icon: 'medical', title: settings.bed_highlight_4, detail: settings.bed_highlight_4_detail},
+{% set chapters = [
+    {key: 5, icon: 'bed', focus: 'overview'},
+    {key: 2, icon: 'sliders', focus: 'back'},
+    {key: 1, icon: 'caster', focus: 'wheel'},
+    {key: 3, icon: 'mattress', focus: 'mattress'},
+    {key: 4, icon: 'trapeze', focus: 'trapeze'},
+    {key: 0, icon: 'shield', focus: 'rail'}
 ] %}
-{% set notes = [
-    {target: 'back', icon: 'sliders', title: settings.bed_note_1, detail: settings.bed_note_1_detail},
-    {target: 'trapeze', icon: 'trapeze', title: settings.bed_note_2, detail: settings.bed_note_2_detail},
-    {target: 'rail', icon: 'shield', title: settings.bed_note_3, detail: settings.bed_note_3_detail},
-    {target: 'wheel', icon: 'caster', title: settings.bed_note_4, detail: settings.bed_note_4_detail},
-] %}
-
-<section id="experience" class="assembly" data-assembly aria-label="Assemblage du lit médicalisé">
-    <div class="assembly-pin" data-pin>
-        <div class="site-container assembly-content">
-            <a class="skip-experience" href="#equipements">Passer au catalogue</a>
-            <div class="assembly-layout">
-                <div class="assembly-copy">
-                    <p class="assembly-kicker">{{ ui.icon('bed') }} {{ settings.bed_label }}</p>
-                    <div class="assembly-chapters" data-chapters>
-                        {% for chapter in chapters %}
-                            {% set key = 'step_' ~ loop.index0 ~ '_' %}
-                            <div class="assembly-chapter{{ loop.first ? ' is-current' : '' }}" data-chapter {% if not loop.first %}aria-hidden="true" inert{% endif %}>
-                                <h2>{{ settings[key ~ 'title'] }} <em>{{ settings[key ~ 'accent'] }}</em></h2>
-                                <p class="assembly-description">{{ settings[key ~ 'text']|editorial_inline(settings[key ~ 'text_html']) }}</p>
-                            </div>
-                        {% endfor %}
-                    </div>
-                    <div class="assembly-static">
-                        <h2>{{ settings.step_5_title }} <em>{{ settings.step_5_accent }}</em></h2>
-                        <p class="assembly-description">{{ settings.step_5_text|editorial_inline(settings.step_5_text_html) }}</p>
-                    </div>
-                    <ul class="assembly-highlights" aria-label="Caractéristiques du lit présenté">
-                        {% for highlight in highlights %}
-                            <li>{{ ui.icon(highlight.icon) }} <span><strong>{{ highlight.title }}</strong>{{ highlight.detail }}</span></li>
-                        {% endfor %}
-                    </ul>
-                    <div class="assembly-actions">
-                        <a class="btn btn-relais" href="{{ settings.bed_catalog_link }}">
-                            {{ ui.icon('bed') }} <span class="assembly-action-full">{{ settings.bed_catalog }}</span><span class="assembly-action-short">{{ settings.bed_catalog_short }}</span>
-                        </a>
-                        <button class="btn assembly-demo" type="button" data-demo aria-pressed="false">
-                            {{ ui.icon('play') }} <span class="assembly-action-full">{{ settings.bed_demo }}</span><span class="assembly-action-short">{{ settings.bed_demo_short }}</span>
-                        </button>
-                    </div>
-                </div>
-                <div class="assembly-visual">
-                    <div class="assembly-artwork">
-                        <div class="assembly-halo" aria-hidden="true"></div>
-                        <div class="assembly-platform" aria-hidden="true"></div>
-                        <div class="assembly-stage" data-stage aria-hidden="true">
-                            <div class="assembly-shadow"></div>
-                            {% for name, piece in bed_pieces %}
-                                {% set clip = [] %}
-                                {% for point in piece.clip ?? [] %}
-                                    {% set clip = clip|merge([(point[0] / piece.width * 100) ~ '% ' ~ (point[1] / piece.height * 100) ~ '%']) %}
-                                {% endfor %}
-                                <img
-                                    class="assembly-piece"
-                                    alt=""
-                                    data-piece="{{ name }}"
-                                    data-src="{{ asset('images/bed-pieces/' ~ piece.asset ~ '.webp') }}"
-                                    data-motion="{{ piece.motion|json_encode|e('html_attr') }}"
-                                    data-projection="{{ piece.projection|json_encode|e('html_attr') }}"
-                                    style="--x: {{ piece.x / 1448 * 100 }}%; --y: {{ piece.y / 1086 * 100 }}%; --w: {{ piece.width / 1448 * 100 }}%; --layer: {{ piece.layer }}{% if clip %}; clip-path: polygon({{ clip|join(', ') }}){% endif %}"
-                                    width="{{ piece.width }}"
-                                    height="{{ piece.height }}"
-                                >
-                            {% endfor %}
+<section id="experience" class="bed-showcase" data-assembly aria-label="Découvrir le lit médicalisé">
+    <div class="bed-showcase-sticky">
+        <div class="site-container bed-showcase-inner">
+            <a class="bed-showcase-skip" href="#equipements">Passer à nos spécialités</a>
+            <div class="bed-showcase-copy">
+                <p class="bed-showcase-kicker">{{ ui.icon('bed') }} {{ settings.bed_label }}</p>
+                <div class="bed-showcase-chapters">
+                    {% for chapter in chapters %}
+                        {% set key = 'step_' ~ chapter.key ~ '_' %}
+                        <div class="bed-showcase-chapter" data-bed-chapter {% if not loop.first %}hidden{% endif %}>
+                            <p class="bed-showcase-topic">{{ ui.icon(chapter.icon) }} {{ settings[key ~ 'label'] }}</p>
+                            <h2>{{ settings[key ~ 'title'] }} <em>{{ settings[key ~ 'accent'] }}</em></h2>
+                            <p class="bed-showcase-description">{{ settings[key ~ 'text']|editorial_inline(settings[key ~ 'text_html']) }}</p>
                         </div>
-                        {% set stillVariants = image_srcset(settings.bed_still_image) %}
-                        <img class="assembly-still" src="{{ asset(settings.bed_still_image) }}"{% if stillVariants %} srcset="{{ stillVariants }}" sizes="(max-width: 760px) 90vw, 56vw"{% endif %} alt="Lit médicalisé entièrement assemblé" width="1448" height="1086" loading="lazy" decoding="async">
-                        <ul class="assembly-annotations" aria-label="Repères du lit assemblé">
-                            {% for note in notes %}
-                                <li class="assembly-callout assembly-callout--{{ note.target }}">
-                                    <span class="assembly-callout-label">{{ ui.icon(note.icon) }} <span><strong>{{ note.title }}</strong>{{ note.detail }}</span></span>
-                                </li>
-                            {% endfor %}
-                        </ul>
-                    </div>
-                </div>
-            </div>
-            <div class="assembly-controls">
-                <div class="visually-hidden" role="progressbar" aria-label="Progression de l’assemblage" aria-valuemin="0" aria-valuemax="100" aria-valuenow="0" data-progress></div>
-                <div class="assembly-steps" role="group" aria-label="Étapes de l’assemblage">
-                    {% for position in chapters %}
-                        {% set label = settings['step_' ~ loop.index0 ~ '_label'] %}
-                        <button type="button" data-jump="{{ position }}" aria-label="{{ label }}" title="{{ label }}" {% if loop.first %}aria-current="step"{% endif %}></button>
                     {% endfor %}
                 </div>
+                <a class="btn btn-relais bed-showcase-link" href="{{ settings.bed_catalog_link }}">{{ settings.bed_catalog }}</a>
             </div>
+            <div class="bed-showcase-visual" data-bed-visual>
+                <div class="bed-showcase-orbit" aria-hidden="true"></div>
+                {% set bedImage = settings.bed_still_image == 'images/bed-assembled.webp' ? 'images/bed-assembled-transparent.png' : settings.bed_still_image %}
+                {% set stillVariants = image_srcset(bedImage) %}
+                <img class="bed-showcase-image" src="{{ asset(bedImage) }}"{% if stillVariants %} srcset="{{ stillVariants }}" sizes="(max-width: 860px) 90vw, 56vw"{% endif %} alt="Lit médicalisé entièrement assemblé" width="1448" height="1086" loading="lazy" decoding="async">
+                <div class="bed-showcase-marker" data-bed-marker aria-hidden="true"><span></span></div>
+            </div>
+            <nav class="bed-showcase-nav" data-bed-nav aria-label="Explorer les fonctions du lit" hidden>
+                {% for chapter in chapters %}
+                    <button type="button" data-bed-step="{{ loop.index0 }}" {% if loop.first %}aria-current="step"{% endif %}>{{ ui.icon(chapter.icon) }}<span>{{ settings['step_' ~ chapter.key ~ '_label'] }}</span></button>
+                {% endfor %}
+            </nav>
         </div>
     </div>
 </section>
