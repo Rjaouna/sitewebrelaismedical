@@ -1,10 +1,11 @@
 {% extends 'base.html.twig' %}
 {% import 'site/_ui.html.twig' as ui %}
 {% set heroVariants = image_srcset(settings.hero_image) %}
-{% set heroSizes = settings.hero_video ? '(max-width: 675px) 1120px, 100vw' : '(max-width: 675px) 100vw, 56vw' %}
+{% set heroSizes = '(max-width: 860px) 100vw, 56vw' %}
 
 {% block page_styles %}
     <link rel="stylesheet" href="{{ asset('styles/bed-showcase.css') }}">
+    <link rel="stylesheet" href="{{ asset('styles/hero-home.css') }}">
 {% endblock %}
 
 {% block preloads %}
@@ -14,8 +15,16 @@
 {% block body %}
     <section class="hero{{ settings.hero_video ? ' hero--video' : '' }}" aria-labelledby="hero-title">
         {% if settings.hero_video %}
-            <img class="hero-poster" src="{{ asset(settings.hero_image) }}"{% if heroVariants %} srcset="{{ heroVariants }}" sizes="{{ heroSizes }}"{% endif %} alt="" fetchpriority="high">
-            <video class="hero-video" data-src="{{ asset(settings.hero_video) }}" preload="none" muted loop playsinline aria-hidden="true" hidden></video>
+            <svg class="hero-ribbons" viewBox="0 0 1920 820" preserveAspectRatio="none" aria-hidden="true" focusable="false">
+                <defs>
+                    <linearGradient id="hero-ribbon-top" x1="0" y1="1" x2="1" y2="0"><stop stop-color="#087c83" stop-opacity=".05"/><stop offset="1" stop-color="#1bd6cc" stop-opacity=".8"/></linearGradient>
+                    <linearGradient id="hero-ribbon-bottom" x1="0" y1="1" x2="1" y2="0"><stop stop-color="#0a626e" stop-opacity=".05"/><stop offset=".65" stop-color="#09a7a5" stop-opacity=".7"/><stop offset="1" stop-color="#4ff4e7" stop-opacity=".8"/></linearGradient>
+                </defs>
+                <path d="M 675 468 C 820 228 1040 180 1285 0 L 835 0 C 770 100 650 222 675 468 Z" fill="url(#hero-ribbon-top)"/>
+                <path d="M 1285 0 C 1040 180 820 228 675 468" fill="none" stroke="#39e1d8" stroke-opacity=".72" stroke-width="2"/>
+                <path d="M 1920 154 C 1915 435 1770 526 1450 590 C 1260 630 1132 704 1018 820 L 1330 820 C 1460 691 1660 620 1828 503 C 1950 418 1968 292 1920 154 Z" fill="url(#hero-ribbon-bottom)"/>
+                <path d="M 1920 154 C 1915 435 1770 526 1450 590 C 1260 630 1132 704 1018 820" fill="none" stroke="#2ce9dd" stroke-opacity=".7" stroke-width="2"/>
+            </svg>
         {% endif %}
         <div class="site-container hero-inner">
             <div class="hero-copy">
@@ -23,15 +32,27 @@
                 <h1 id="hero-title" class="rm-display">{{ settings.hero_title }} <em>{{ settings.hero_accent }}</em></h1>
                 <p class="hero-lead rm-body-lg">{{ settings.hero_text|editorial_inline(settings.hero_text_html) }}</p>
                 <div class="hero-actions">
-                    <a class="btn btn-relais" href="{{ settings.hero_catalog_link }}">{{ settings.hero_catalog }}</a>
-                    <a class="hero-secondary" href="{{ settings.hero_demo_link }}">{{ settings.hero_demo }}</a>
+                    <a class="btn btn-relais" href="{{ settings.hero_catalog_link }}">{{ settings.hero_catalog }} {{ ui.icon('arrow-right') }}</a>
                 </div>
+                {% if settings.hero_video %}
+                    <div class="hero-services" role="group" aria-label="Domaines d’accompagnement">
+                        <div>{{ ui.icon('bed') }} <span><strong>{{ settings.strip_one }}</strong><small>{{ settings.strip_one_detail }}</small></span></div>
+                        <div>{{ ui.icon('message') }} <span><strong>{{ settings.strip_two }}</strong><small>{{ settings.strip_two_detail }}</small></span></div>
+                        <div>{{ ui.icon('tools') }} <span><strong>{{ settings.strip_three }}</strong><small>{{ settings.strip_three_detail }}</small></span></div>
+                    </div>
+                {% endif %}
             </div>
             {% if settings.hero_video %}
-                <button class="hero-video-control" data-hero-video-control type="button" aria-label="Lire la vidéo de fond" hidden>
-                    {{ ui.icon('play', 'hero-video-play') }}
-                    {{ ui.icon('pause', 'hero-video-pause') }}
-                </button>
+                <div class="hero-media">
+                    <div class="hero-media-frame">
+                        <img class="hero-poster" src="{{ asset(settings.hero_image) }}"{% if heroVariants %} srcset="{{ heroVariants }}" sizes="{{ heroSizes }}"{% endif %} alt="" fetchpriority="high">
+                        <video class="hero-video" data-src="{{ asset(settings.hero_video) }}" preload="none" muted loop playsinline aria-hidden="true" hidden></video>
+                    </div>
+                    <button class="hero-video-control" data-hero-video-control type="button" aria-label="Lire la vidéo de présentation" hidden>
+                        {{ ui.icon('play', 'hero-video-play') }}
+                        {{ ui.icon('pause', 'hero-video-pause') }}
+                    </button>
+                </div>
             {% else %}
                 <figure class="hero-visual">
                     <div class="hero-image">
@@ -43,13 +64,13 @@
         </div>
     </section>
 
-    <div class="service-strip" role="group" aria-label="Domaines d’accompagnement">
+    {% if not settings.hero_video %}<div class="service-strip" role="group" aria-label="Domaines d’accompagnement">
         <div class="site-container service-strip-inner">
             <div>{{ ui.icon('bed') }} <span>{{ settings.strip_one }}</span></div>
             <div>{{ ui.icon('message') }} <span>{{ settings.strip_two }}</span></div>
             <div>{{ ui.icon('tools') }} <span>{{ settings.strip_three }}</span></div>
         </div>
-    </div>
+    </div>{% endif %}
 
     {{ include('site/_assembly.html.twig') }}
 

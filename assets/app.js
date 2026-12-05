@@ -56,21 +56,34 @@ if (assembly) {
 const heroVideo = document.querySelector('.hero-video');
 const heroVideoControl = document.querySelector('[data-hero-video-control]');
 
+const animatedHero = document.querySelector('.hero--video');
+if (animatedHero && !window.matchMedia('(prefers-reduced-motion: reduce)').matches) {
+    const reveal = () => animatedHero.classList.add('is-revealing');
+    if ('IntersectionObserver' in window) {
+        const observer = new IntersectionObserver(([entry]) => {
+            if (entry.isIntersecting) {
+                reveal();
+                observer.disconnect();
+            }
+        }, { threshold: 0.1 });
+        observer.observe(animatedHero);
+    } else {
+        reveal();
+    }
+}
+
 if (heroVideo && heroVideoControl) {
     const reducedMotion = window.matchMedia('(prefers-reduced-motion: reduce)');
-    let autoplayTimer;
-
     function updateVideoControl() {
         const playing = !heroVideo.paused;
         heroVideoControl.toggleAttribute('data-playing', playing);
-        heroVideoControl.setAttribute('aria-label', playing ? 'Mettre en pause la vidéo de fond' : 'Lire la vidéo de fond');
+        heroVideoControl.setAttribute('aria-label', playing ? 'Mettre en pause la vidéo de présentation' : 'Lire la vidéo de présentation');
     }
 
     function playHeroVideo() {
         if (!heroVideo.hasAttribute('src')) {
             heroVideo.src = heroVideo.dataset.src;
         }
-        // Keep the manual control available when the browser blocks autoplay.
         heroVideo.play().catch(updateVideoControl);
     }
 
@@ -80,7 +93,6 @@ if (heroVideo && heroVideoControl) {
     heroVideo.addEventListener('playing', () => { heroVideo.hidden = false; });
     heroVideo.addEventListener('pause', updateVideoControl);
     heroVideoControl.addEventListener('click', () => {
-        clearTimeout(autoplayTimer);
         if (heroVideo.paused) {
             playHeroVideo();
         } else {
@@ -92,19 +104,6 @@ if (heroVideo && heroVideoControl) {
             heroVideo.pause();
         }
     });
-    const scheduleAutoplay = () => {
-        autoplayTimer = setTimeout(() => {
-            const viewport = heroVideo.parentElement.getBoundingClientRect();
-            if (!reducedMotion.matches && !navigator.connection?.saveData && !document.hidden && viewport.bottom > 0 && viewport.top < innerHeight) {
-                playHeroVideo();
-            }
-        }, 1200);
-    };
-    if (document.readyState === 'complete') {
-        scheduleAutoplay();
-    } else {
-        window.addEventListener('load', scheduleAutoplay, { once: true });
-    }
 }
 
 document.querySelectorAll('[data-gallery]').forEach((gallery) => {

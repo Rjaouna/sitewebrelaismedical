@@ -8,16 +8,13 @@
     {key: 0, icon: 'shield', focus: 'rail'}
 ] %}
 <section id="experience" class="bed-showcase" data-assembly aria-label="Découvrir le lit médicalisé">
-    <div class="bed-showcase-sticky">
+    <div class="bed-showcase-surface">
         <div class="site-container bed-showcase-inner">
-            <a class="bed-showcase-skip" href="#equipements">Passer à nos spécialités</a>
             <div class="bed-showcase-copy">
-                <p class="bed-showcase-kicker">{{ ui.icon('bed') }} {{ settings.bed_label }}</p>
                 <div class="bed-showcase-chapters">
                     {% for chapter in chapters %}
                         {% set key = 'step_' ~ chapter.key ~ '_' %}
                         <div class="bed-showcase-chapter" data-bed-chapter {% if not loop.first %}hidden{% endif %}>
-                            <p class="bed-showcase-topic">{{ ui.icon(chapter.icon) }} {{ settings[key ~ 'label'] }}</p>
                             <h2>{{ settings[key ~ 'title'] }} <em>{{ settings[key ~ 'accent'] }}</em></h2>
                             <p class="bed-showcase-description">{{ settings[key ~ 'text']|editorial_inline(settings[key ~ 'text_html']) }}</p>
                         </div>

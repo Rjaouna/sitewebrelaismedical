@@ -25,20 +25,15 @@ export function mountAssembly(root) {
     function updateFromScroll() {
         ticking = false;
         if (!motion.matches) return;
-        const distance = root.offsetHeight - root.querySelector('.bed-showcase-sticky').offsetHeight;
-        if (distance <= 0) return;
-        const progress = Math.max(0, Math.min(1, -root.getBoundingClientRect().top / distance));
+        const bounds = root.getBoundingClientRect();
+        if (bounds.bottom <= 0 || bounds.top >= window.innerHeight) return;
+        const start = window.innerHeight * 0.65;
+        const distance = start + Math.min(bounds.height * 0.5, window.innerHeight * 0.5);
+        const progress = Math.max(0, Math.min(1, (start - bounds.top) / distance));
         select(Math.min(panels.length - 1, Math.floor(progress * panels.length)));
     }
 
-    buttons.forEach((button, index) => button.addEventListener('click', () => {
-        select(index);
-        if (motion.matches) {
-            const distance = root.offsetHeight - root.querySelector('.bed-showcase-sticky').offsetHeight;
-            const top = window.scrollY + root.getBoundingClientRect().top + distance * ((index + 0.5) / panels.length);
-            window.scrollTo({ top, behavior: 'smooth' });
-        }
-    }));
+    buttons.forEach((button, index) => button.addEventListener('click', () => select(index)));
     window.addEventListener('scroll', () => {
         if (!ticking && motion.matches) {
             ticking = true;
