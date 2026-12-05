@@ -16,22 +16,27 @@
             <button type="submit" aria-label="Rechercher">{{ ui.icon('search') }}</button>
         </form>
         <div class="shop-account-links">
-            <a href="{{ path('commerce_account') }}">{{ ui.icon('account') }} <span><strong>Mon compte</strong><small>{{ account ? 'Espace professionnel' : 'Se connecter' }}</small></span></a>
+            <a href="{{ path('commerce_account') }}">{{ ui.icon('account') }} <span class="shop-account-label"><strong>Mon compte</strong><small>{{ account ? 'Espace professionnel' : 'Se connecter' }}</small></span></a>
             {% set basket_label = basket_count ~ (basket_count == 1 ? ' article' : ' articles') %}
             <a class="shop-basket-link" href="{{ path('commerce_basket') }}" data-basket-link>
                 <span class="shop-basket-icon">
                     {{ ui.icon('basket') }}
                     <span class="shop-basket-badge" data-basket-badge aria-hidden="true"{% if not basket_count %} hidden{% endif %}>{{ basket_count > 99 ? '99+' : basket_count }}</span>
                 </span>
-                <span><strong>Mon panier</strong> <small data-basket-count>{{ basket_label }}</small></span>
+                <span class="shop-account-label"><strong>Mon panier</strong> <small data-basket-count>{{ basket_label }}</small></span>
             </a>
         </div>
+        <button class="shop-menu-toggle" data-mobile-menu-toggle type="button" aria-controls="mobile-navigation" aria-expanded="false" aria-label="Ouvrir le menu" hidden>
+            {{ ui.icon('menu', 'shop-menu-open-icon') }}
+            {{ ui.icon('close', 'shop-menu-close-icon') }}
+            <span class="shop-menu-label">Menu</span>
+        </button>
     </div>
 {% endmacro %}
 
 {% macro navigation(menu, active_path, settings) %}
     {% import 'site/_ui.html.twig' as ui %}
-    <nav class="site-container shop-universes" aria-label="Navigation principale">
+    <nav id="mobile-navigation" class="site-container shop-universes" aria-label="Navigation principale">
         {% set specialties = menu.desktop|filter(item => item.path == '/nos-specialites/')|first %}
         {% if specialties %}
             {{ include('site/_specialties_menu.html.twig', {item: specialties, active_path, settings, label: 'Nos univers', shop: true}, with_context: false) }}
