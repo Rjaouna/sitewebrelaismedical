@@ -233,6 +233,12 @@ final class SiteContent
     public function categories(): array
     {
         $categories = $this->records('categories');
+        foreach ($categories as $path => &$category) {
+            if (empty($category['image']) && !empty($this->content['categories'][$path]['image'])) {
+                $category['image'] = $this->content['categories'][$path]['image'];
+            }
+        }
+        unset($category);
         uasort($categories, static fn (array $left, array $right): int => ($left['position'] ?? 0) <=> ($right['position'] ?? 0));
 
         return $categories;

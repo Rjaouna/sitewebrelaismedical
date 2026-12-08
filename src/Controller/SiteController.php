@@ -76,9 +76,21 @@ final class SiteController extends AbstractController
     {
         if ($category = $this->site->category($path)) {
             if ($this->site->isUniverse($path) && $this->query($request, 'produits') !== '1' && $this->query($request, 'q') === '') {
+                $children = $this->site->subcategories($path);
+                foreach ($children as &$child) {
+                    if (empty($child['image'])) {
+                        foreach ($this->site->products($child['path']) as $product) {
+                            if (!empty($product['image']['src'])) {
+                                $child['image'] = $product['image'];
+                                break;
+                            }
+                        }
+                    }
+                }
+                unset($child);
                 return $this->show('universe', $path, [
                     'category' => $category,
-                    'children' => $this->site->subcategories($path),
+                    'children' => $children,
                     'product_count' => count($this->site->products($path)),
                 ]);
             }

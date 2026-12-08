@@ -1,27 +1,48 @@
 {% extends 'base.html.twig' %}
 {% import 'site/_ui.html.twig' as ui %}
 
+{% block page_styles %}
+    <link rel="stylesheet" href="{{ asset('styles/universe.css') }}">
+{% endblock %}
+
 {% block body %}
-    <div class="site-container catalog-page">
+    <div class="site-container catalog-page universe-page">
         {{ ui.breadcrumbs(seo.breadcrumbs) }}
-        <section class="catalog-intro" aria-labelledby="universe-title">
-            <div class="catalog-heading">
+        <section class="universe-hero{{ category.image ? '' : ' universe-hero--without-image' }}" aria-labelledby="universe-title">
+            <div class="universe-hero-copy">
+                <p class="universe-kicker"><span></span> Nos univers</p>
                 <h1 id="universe-title">{{ category.name }}</h1>
                 {% if category.description %}
-                    <div class="rich-content category-description">{{ category.description|editorial_block }}</div>
+                    <div class="rich-content universe-description">{{ category.description|editorial_block }}</div>
                 {% else %}
-                    <p>Découvrez les catégories d’équipements de cet univers.</p>
+                    <p class="universe-description">Des équipements pensés pour accompagner les professionnels de santé au quotidien.</p>
                 {% endif %}
+                <span class="universe-hero-count">{{ ui.icon('layers') }} {{ children|length }} catégorie{{ children|length > 1 ? 's' : '' }} à découvrir</span>
             </div>
+            {% if category.image %}<div class="universe-hero-visual">{{ ui.picture(category.image, decorative: true, loading: 'eager', sizes: '(max-width: 700px) 100vw, 35vw') }}</div>{% endif %}
         </section>
-        <section class="catalog-results" aria-labelledby="universe-categories-title">
-            <div class="catalog-results-bar">
-                <h2 id="universe-categories-title">Catégories</h2>
-                {% if product_count %}<a class="catalog-clear" href="{{ category.path }}?produits=1">Voir tous les équipements {{ ui.icon('arrow-right') }}</a>{% endif %}
+        <section class="universe-explore" aria-labelledby="universe-categories-title">
+            <div class="universe-section-heading">
+                <div>
+                    <p class="universe-kicker"><span></span> Explorer l’univers</p>
+                    <h2 id="universe-categories-title">Nos catégories</h2>
+                    <p>Choisissez une catégorie pour découvrir nos équipements.</p>
+                </div>
+                {% if product_count %}<a class="universe-all-link" href="{{ category.path }}?produits=1">Voir tous les équipements {{ ui.icon('arrow-right') }}</a>{% endif %}
             </div>
             {% if children %}
-                <div class="directory-grid directory-grid--categories">
-                    {% for category in children %}{{ include('site/_category-card.html.twig') }}{% endfor %}
+                <div class="universe-category-grid">
+                    {% for child in children %}
+                        <a class="universe-category" href="{{ child.path }}">
+                            <span class="universe-category-image">
+                                {% if child.image %}{{ ui.picture(child.image, decorative: true, sizes: '(max-width: 500px) 46vw, (max-width: 900px) 30vw, 22vw') }}{% else %}{{ ui.icon('layers') }}{% endif %}
+                            </span>
+                            <div class="universe-category-body">
+                                <h3 class="universe-category-name">{{ child.name }}</h3>
+                                <span class="universe-category-action">Découvrir {{ ui.icon('arrow-right') }}</span>
+                            </div>
+                        </a>
+                    {% endfor %}
                 </div>
             {% else %}
                 <div class="catalog-empty"><div><p>Aucune catégorie n’est encore proposée dans cet univers.</p>{% if product_count %}<a class="btn shop-outline" href="{{ category.path }}?produits=1">Voir les équipements {{ ui.icon('arrow-right') }}</a>{% else %}<a class="btn shop-outline" href="/contact/">Contacter Relais Médical {{ ui.icon('arrow-right') }}</a>{% endif %}</div></div>

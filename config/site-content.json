@@ -309,49 +309,49 @@
       "name": "Aiguilles PRF et thermolésion",
       "path": "/categorie-produit/gestion-de-la-douleur/aiguilles-prf-et-thermolesion/",
       "parent": "/categorie-produit/gestion-de-la-douleur/",
-      "image": null,
+      "image": {"src": "images/wordpress/960.webp", "alt": "Aiguilles PRF et thermolésion"},
       "description": ""
     },
     "/categorie-produit/mobilier-hospitalier/lits/": {
       "name": "Lits",
       "path": "/categorie-produit/mobilier-hospitalier/lits/",
       "parent": "/categorie-produit/mobilier-hospitalier/",
-      "image": null,
+      "image": {"src": "images/wordpress/711.webp", "alt": "Lits médicalisés"},
       "description": ""
     },
     "/categorie-produit/mobilier-hospitalier/berceaux/": {
       "name": "Berceaux",
       "path": "/categorie-produit/mobilier-hospitalier/berceaux/",
       "parent": "/categorie-produit/mobilier-hospitalier/",
-      "image": null,
+      "image": {"src": "images/wordpress/1013.webp", "alt": "Berceaux hospitaliers"},
       "description": ""
     },
     "/categorie-produit/mobilier-hospitalier/chevets/": {
       "name": "Chevets et mobilier hospitalier",
       "path": "/categorie-produit/mobilier-hospitalier/chevets/",
       "parent": "/categorie-produit/mobilier-hospitalier/",
-      "image": null,
+      "image": {"src": "images/wordpress/1034.webp", "alt": "Chevets et mobilier hospitalier"},
       "description": ""
     },
     "/categorie-produit/mobilier-hospitalier/logistique-hospitalier/": {
       "name": "Logistique hospitalier",
       "path": "/categorie-produit/mobilier-hospitalier/logistique-hospitalier/",
       "parent": "/categorie-produit/mobilier-hospitalier/",
-      "image": null,
+      "image": {"src": "images/wordpress/730.webp", "alt": "Logistique hospitalière"},
       "description": ""
     },
     "/categorie-produit/mobilier-hospitalier/chariots-brancards/": {
       "name": "Chariots brancards",
       "path": "/categorie-produit/mobilier-hospitalier/chariots-brancards/",
       "parent": "/categorie-produit/mobilier-hospitalier/",
-      "image": null,
+      "image": {"src": "images/wordpress/1592.webp", "alt": "Chariots brancards"},
       "description": ""
     },
     "/categorie-produit/mobilier-hospitalier/fauteuils-et-tables-dexamen/": {
       "name": "Fauteuils et tables d'examen",
       "path": "/categorie-produit/mobilier-hospitalier/fauteuils-et-tables-dexamen/",
       "parent": "/categorie-produit/mobilier-hospitalier/",
-      "image": null,
+      "image": {"src": "images/wordpress/715.webp", "alt": "Fauteuils et tables d’examen"},
       "description": ""
     },
     "/categorie-produit/208/": {
@@ -365,21 +365,21 @@
       "name": "Néonatalogie",
       "path": "/categorie-produit/mere-et-enfant/neonataloge/",
       "parent": "/categorie-produit/mere-et-enfant/",
-      "image": null,
+      "image": {"src": "images/wordpress/1491.webp", "alt": "Équipements de néonatalogie"},
       "description": ""
     },
     "/categorie-produit/mere-et-enfant/maternite/": {
       "name": "Maternité",
       "path": "/categorie-produit/mere-et-enfant/maternite/",
       "parent": "/categorie-produit/mere-et-enfant/",
-      "image": null,
+      "image": {"src": "images/wordpress/1503.webp", "alt": "Équipements de maternité"},
       "description": ""
     },
     "/categorie-produit/mere-et-enfant/pediatrie/": {
       "name": "Pédiatrie",
       "path": "/categorie-produit/mere-et-enfant/pediatrie/",
       "parent": "/categorie-produit/mere-et-enfant/",
-      "image": null,
+      "image": {"src": "images/wordpress/1515.webp", "alt": "Équipements de pédiatrie"},
       "description": ""
     }
   },

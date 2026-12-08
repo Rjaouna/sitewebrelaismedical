@@ -56,12 +56,16 @@ try {
     assert.equal(cat.status, 200, JSON.stringify(cat));
     const category = cat.body.result;
     assert.equal((await post('universes', { action: 'delete', path: universe })).status, 422);
-    const product = await post('products', { name: 'Produit test univers', slug: 'produit-test-univers', published: true, listed: true, availability: 'request', categories: [category] });
+    const product = await post('products', { name: 'Produit test univers', slug: 'produit-test-univers', published: true, listed: true, availability: 'request', categories: [category], gallery_paths: ['images/brand-mark.png'] });
     assert.equal(product.status, 200, JSON.stringify(product));
     await page.goto(origin + universe);
     assert.equal(await page.getByRole('heading', { name: 'Univers test modifié' }).count(), 1);
     assert.equal(await page.locator('.mega-card').filter({ hasText: 'Univers test modifié' }).locator('img').count(), 1);
     assert.equal(await page.getByRole('heading', { name: 'Catégorie test' }).count(), 1);
+    assert.match(await page.getByRole('link', { name: /Catégorie test/ }).locator('img').getAttribute('src'), /brand-mark/);
+    assert.equal((await post('categories', { path: category, name: 'Catégorie test', parent: universe, image: 'images/wordpress/711.webp', published: true })).status, 200);
+    await page.reload();
+    assert.match(await page.getByRole('link', { name: /Catégorie test/ }).locator('img').getAttribute('src'), /711/);
     assert.equal(await page.getByRole('heading', { name: 'Produit test univers' }).count(), 0);
     await page.getByRole('link', { name: /Catégorie test/ }).click();
     assert.equal(await page.getByRole('link', { name: /Produit test univers/ }).count(), 1);
@@ -69,6 +73,10 @@ try {
     assert.equal(await page.getByRole('link', { name: /Voir les équipements/ }).count(), 1);
     await page.getByRole('link', { name: /Voir les équipements/ }).click();
     assert.ok(await page.locator('.catalog-card').count() > 0);
+    await page.goto(origin + '/categorie-produit/mobilier-hospitalier/');
+    assert.equal(await page.locator('.universe-category').count(), 6);
+    assert.equal(await page.locator('.universe-category img').count(), 6);
+    assert.ok(await page.locator('.universe-category img').evaluateAll((images) => images.every((image) => image.complete && image.naturalWidth > 0)));
     for (const width of [390, 768, 1440]) {
         await page.setViewportSize({ width, height: 900 });
         await page.goto(origin + '/admin/#universes');
