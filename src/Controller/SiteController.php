@@ -75,6 +75,13 @@ final class SiteController extends AbstractController
     private function contentPage(Request $request, string $path): Response
     {
         if ($category = $this->site->category($path)) {
+            if ($this->site->isUniverse($path) && $this->query($request, 'produits') !== '1' && $this->query($request, 'q') === '') {
+                return $this->show('universe', $path, [
+                    'category' => $category,
+                    'children' => $this->site->subcategories($path),
+                    'product_count' => count($this->site->products($path)),
+                ]);
+            }
             return $this->catalog($request, $path, $category);
         }
         if ($product = $this->site->product($path)) {
@@ -168,7 +175,11 @@ final class SiteController extends AbstractController
             'product_prices' => $this->basket->prices($listed, $this->accounts->current($request)),
             'page' => $page,
             'totalPages' => $totalPages,
-            'pagination' => array_map(fn (int $number): string => $this->seo->listingUrl($path, $query, $number), range(1, $totalPages)),
+            'pagination' => array_map(function (int $number) use ($path, $query, $category): string {
+                $url = $this->seo->listingUrl($path, $query, $number);
+                return $category && $this->site->isUniverse($path) && $query === '' ? $url.($number > 1 ? '&' : '?').'produits=1' : $url;
+            }, range(1, $totalPages)),
+            'universe_products' => $category && $this->site->isUniverse($path),
         ]);
     }
 

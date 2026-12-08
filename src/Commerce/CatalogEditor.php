@@ -148,11 +148,11 @@ final class CatalogEditor
         return $path;
     }
 
-    public function saveCategory(array $input): string
+    public function saveCategory(array $input, bool $universe = false): string
     {
         $categories = $this->site->categories();
         $name = Fields::text($input['name'] ?? '');
-        $parent = Fields::text($input['parent'] ?? '') ?: null;
+        $parent = $universe ? null : (Fields::text($input['parent'] ?? '') ?: null);
         $path = Fields::text($input['path'] ?? '');
         if ($name === '' || $name === '?' || ($parent !== null && !isset($categories[$parent]))) {
             throw new InvalidArgumentException('Indiquez un nom et une catégorie parente valides.');
@@ -164,6 +164,12 @@ final class CatalogEditor
             }
         } elseif (!isset($categories[$path])) {
             throw new InvalidArgumentException('Catégorie introuvable.');
+        }
+        if ($path !== '' && isset($categories[$path]) && $universe !== $this->site->isUniverse($path)) {
+            throw new InvalidArgumentException('Cet élément doit être modifié dans sa rubrique.');
+        }
+        if (!$universe && ($parent === null || (!$this->site->isUniverse($parent) && $parent !== ($categories[$path]['parent'] ?? null)))) {
+            throw new InvalidArgumentException('Choisissez un univers pour cette catégorie.');
         }
         $seen = [$path => true];
         for ($ancestor = $parent; $ancestor !== null; $ancestor = $categories[$ancestor]['parent'] ?? null) {
@@ -188,7 +194,7 @@ final class CatalogEditor
             throw new InvalidArgumentException('Sélectionnez une image de la médiathèque.');
         }
         $this->store->save('categories', $path, array_replace($categories[$path] ?? [], [
-            'path' => $path, 'name' => $name, 'parent' => $parent, 'published' => $published, 'position' => $position,
+            'path' => $path, 'name' => $name, 'parent' => $parent, 'published' => $published, 'position' => $position, 'is_universe' => $universe,
             'description' => $this->editedHtml($categories[$path]['description'] ?? '', $input, 'description'),
             'image' => $image === '' ? null : ['src' => $image, 'alt' => $name],
         ]));
@@ -196,10 +202,13 @@ final class CatalogEditor
         return $path;
     }
 
-    public function deleteCategory(string $path): string
+    public function deleteCategory(string $path, bool $universe = false): string
     {
         if (!isset($this->site->categories()[$path])) {
             throw new InvalidArgumentException('Catégorie introuvable.');
+        }
+        if ($universe !== $this->site->isUniverse($path)) {
+            throw new InvalidArgumentException('Cet élément doit être supprimé dans sa rubrique.');
         }
         $this->requireUnusedCategory($path);
         $this->store->save('categories', $path, null);
@@ -211,7 +220,7 @@ final class CatalogEditor
     {
         foreach ($this->site->menu() as $items) {
             foreach ($items as $item) {
-                if ($item['path'] === $path || in_array($path, array_column($item['children'], 'path'), true)) {
+                if ($item['path'] === $path || ($item['path'] !== '/nos-specialites/' && in_array($path, array_column($item['children'], 'path'), true))) {
                     throw new InvalidArgumentException('Cette catégorie est utilisée dans la navigation.');
                 }
             }

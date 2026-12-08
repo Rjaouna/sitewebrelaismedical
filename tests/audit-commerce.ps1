@@ -219,13 +219,13 @@ try {
     $updated = Read-Json (Post-Json '/api/compte/coordonnees/' $contact $client $clientToken)
     Check ($updated.profile.contact.shipping_address -eq $contact.address -and $updated.profile.email -eq $clientEmail -and !$updated.profile.Contains('margin')) 'coordonnées AJAX et adresse de livraison recopiée'
 
-    $category = Read-Json (Post-Json '/admin/api/categories' @{name='Catégorie audit';slug='audit-parent';published=$true})
+    $category = Read-Json (Post-Json '/admin/api/universes' @{name='Univers audit';slug='audit-parent';published=$true})
     $categoryPath = $category.result
     Check ((Post-Json '/admin/api/categories' @{action='price';name='Ne doit pas créer une catégorie';published=$true}).StatusCode -eq 422) 'action hors rubrique refusée par le serveur'
     $subcategory = Read-Json (Post-Json '/admin/api/categories' @{name='Sous-catégorie audit';slug='audit-enfant';parent=$categoryPath;published=$true})
-    Check ($category.saved -and $subcategory.saved -and (Get-Page $subcategory.result).StatusCode -eq 200) 'création de catégorie et sous-catégorie avec routes publiques'
-    Check ((Post-Json '/admin/api/categories' @{path=$categoryPath;name='Catégorie audit';parent=$subcategory.result;published=$true}).StatusCode -eq 422) 'cycle de catégories refusé'
-    Check ((Post-Json '/admin/api/categories' @{action='delete';path=$categoryPath}).StatusCode -eq 422) 'suppression du parent avec enfant refusée'
+    Check ($category.saved -and $subcategory.saved -and (Get-Page $subcategory.result).StatusCode -eq 200) 'création des univers et catégories avec routes publiques'
+    Check ((Post-Json '/admin/api/categories' @{path=$subcategory.result;name='Sous-catégorie audit';parent=$subcategory.result;published=$true}).StatusCode -eq 422) 'cycle de catégories refusé'
+    Check ((Post-Json '/admin/api/universes' @{action='delete';path=$categoryPath}).StatusCode -eq 422) 'suppression des univers avec catégorie refusée'
 
     $product = Read-Json (Post-Json '/admin/api/products' @{name='Produit commercial audit';slug='audit-produit';cost='100.00';provisional_price=$true;published=$true;listed=$true;categories=@($subcategory.result);availability='available'})
     $productPath = $product.result
@@ -321,7 +321,7 @@ try {
     Check ($estimate.result -gt 0 -and $unchangedPrice.cost_cents -eq 20000 -and !$unchangedPrice.provisional_price) 'génération interne des prix manquants sans écraser un prix validé'
     Check ((Post-Json '/admin/api/categories' @{action='delete';path=$subcategory.result}).StatusCode -eq 422) 'catégorie avec produit conservée'
     Check ((Post-Json '/admin/api/products' @{action='delete';path=$productPath}).StatusCode -eq 200 -and (Get-Page $productPath).StatusCode -eq 404) 'suppression AJAX du produit et sauvegarde du snapshot historique'
-    Check ((Post-Json '/admin/api/categories' @{action='delete';path=$subcategory.result}).StatusCode -eq 200 -and (Post-Json '/admin/api/categories' @{action='delete';path=$categoryPath}).StatusCode -eq 200) 'suppression des catégories orphelines en AJAX'
+    Check ((Post-Json '/admin/api/categories' @{action='delete';path=$subcategory.result}).StatusCode -eq 200 -and (Post-Json '/admin/api/universes' @{action='delete';path=$categoryPath}).StatusCode -eq 200) 'suppression des catégories et univers orphelins en AJAX'
 
     $newPassword = [guid]::NewGuid().ToString('N')
     Check ((Post-Json '/admin/api/clients' @{action='password';id=$clientId;password=$newPassword;confirmation='incorrect'}).StatusCode -eq 422) 'confirmation de mot de passe obligatoire'

@@ -13,9 +13,9 @@ final class AdminAccess
         'editorial' => 'Éditorial',
     ];
     private const MODULES = [
-        'full' => ['stats', 'clients', 'pending', 'orders', 'quotes', 'zones', 'products', 'categories', 'brands', 'media', 'pages', 'site-content', 'documents', 'partners', 'admins', 'activity', 'settings'],
+        'full' => ['stats', 'clients', 'pending', 'orders', 'quotes', 'zones', 'products', 'categories', 'universes', 'brands', 'media', 'pages', 'site-content', 'documents', 'partners', 'admins', 'activity', 'settings'],
         'commercial' => ['stats', 'clients', 'pending', 'orders', 'quotes', 'zones'],
-        'catalogue' => ['products', 'categories', 'brands', 'media'],
+        'catalogue' => ['products', 'categories', 'universes', 'brands', 'media'],
         'editorial' => ['pages', 'documents', 'partners', 'media'],
     ];
 

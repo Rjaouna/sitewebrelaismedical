@@ -45,6 +45,9 @@ final class SitePageEditor
             }
         }
 
+        // Universe labels and images are edited in the dedicated catalogue module.
+        $groups['Navigation'] = array_filter($groups['Navigation'], static fn (string $key): bool => !preg_match('/^menu_\d+_\d+(?:_image)?$/D', $key), ARRAY_FILTER_USE_KEY);
+
         return array_filter($groups);
     }
 
@@ -124,6 +127,9 @@ final class SitePageEditor
     private function fields(string $group, array $patterns): array
     {
         return array_filter($this->settings->groups()[$group], static function (string $key) use ($patterns): bool {
+            if (preg_match('/^menu_\d+_\d+(?:_image)?$/D', $key)) {
+                return false;
+            }
             foreach ($patterns as $pattern) {
                 if (fnmatch($pattern, $key)) {
                     return true;

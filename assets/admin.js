@@ -3,7 +3,8 @@ import { mountFieldPickers } from './admin-field-pickers.js';
 const sections = {
     overview: ['Tableau de bord', 'Retrouvez vos indicateurs et les raccourcis de votre espace de travail.'],
     products: ['Produits', 'Gérez les fiches, la disponibilité et le coût de base des équipements.', 'Nouvel article'],
-    categories: ['Catégories', 'Organisez les familles et sous-catégories du catalogue.', 'Nouvelle catégorie'],
+    categories: ['Catégories', 'Associez chaque catégorie à son univers.', 'Nouvelle catégorie'],
+    universes: ['Univers', 'Organisez les univers présentés dans le catalogue et le menu.', 'Nouvel univers'],
     brands: ['Marques', 'Gérez les fabricants et leur présentation publique.', 'Nouvelle marque'],
     pages: ['Pages CMS', 'Publiez des pages éditoriales avec les composants du site.', 'Nouvelle page'],
     'site-content': ['Contenu des pages', 'Choisissez une page pour retrouver ses blocs dans l’ordre d’affichage.'],
@@ -362,14 +363,15 @@ function editorFields(resource, record, data) {
             + checkbox('Zone active', 'active', record.active ?? true)
             + area('Description', 'description', record.description);
     }
-    if (resource === 'categories') {
+    if (resource === 'categories' || resource === 'universes') {
+        const universe = resource === 'universes';
         return editorSection('Informations et arborescence', 'layers')
             + input('Nom', 'name', record.name, 'required maxlength="250"')
             + (record.path ? input('Adresse publique', 'public_path', record.path, 'readonly') : input('Identifiant d’URL', 'slug'))
-            + select('Catégorie parente', 'parent', { '': 'Aucune', ...choice(data.parents.filter(({ path }) => path !== record.path), 'path') }, record.parent ?? '')
+            + (universe ? '' : select('Univers', 'parent', { '': 'Choisir un univers', ...choice(data.universes, 'path'), ...Object.fromEntries(data.legacy_parents.filter(({path}) => path === record.parent && !data.universes.some((item) => item.path === path)).map(({path, name}) => [path, `${name} (ancienne catégorie parente)`])) }, record.parent ?? '').replace('<select ', '<select required '))
             + input('Position', 'position', record.position ?? 0, 'type="number" min="0" max="9999"')
             + checkbox('Visible dans le catalogue', 'published', record.published ?? true)
-            + mediaPicker('Visuel de la catégorie', 'image', record.image?.src ?? '', { current: record.media?.images?.[0] }, 'media', true)
+            + mediaPicker(universe ? 'Image de l’univers' : 'Visuel de la catégorie', 'image', record.image?.src ?? '', { current: record.media?.images?.[0] }, 'media', true)
             + richArea('Description', 'description', record.description, record.description_html, 'block');
     }
     if (resource === 'admins') {
@@ -414,7 +416,8 @@ function editorFields(resource, record, data) {
 
 const tableLabels = {
     products: ['Article', 'Référence', 'Coût HT', 'Disponibilité'],
-    categories: ['Catégorie', 'Position', 'Visibilité'],
+    categories: ['Catégorie', 'Univers', 'Position', 'Visibilité'],
+    universes: ['Univers', 'Position', 'Visibilité'],
     clients: ['Entreprise', 'Contact', 'Adresse e-mail', 'ICE', 'Zone commerciale', 'Geste commercial', 'Statut du compte'],
     documents: ['Publication', 'Type', 'Statut'],
     pages: ['Page', 'Statut'],
@@ -471,6 +474,8 @@ function rowColumns(resource, record, data, card = false) {
                 badge(record.published === false ? 'Brouillon' : availability[record.availability ?? 'request']),
             ];
         case 'categories':
+            return [`<strong>${escape(record.name)}</strong>${path}`, escape(data.universes.find((item) => item.path === record.parent)?.name ?? (record.parent ? 'Ancienne catégorie parente' : 'À affecter')), record.position ?? 0, badge(record.published === false ? 'Masquée' : 'Visible')];
+        case 'universes':
             return [`<strong>${escape(record.name)}</strong>${path}`, record.position ?? 0, badge(record.published === false ? 'Masquée' : 'Visible')];
         case 'zones':
             return [`<strong>${escape(record.name)}</strong><small>${escape(data.map_cities[record.map_city]?.[0] ?? record.description)}</small>`, escape(record.code), record.clients, badge(record.active ? 'Active' : 'Inactive')];
@@ -1352,7 +1357,7 @@ export function mountAdmin(root) {
         } else {
             fields = editorFields(resource, record, data);
         }
-        const canDelete = action === 'edit' && ((record.path && ['products', 'documents', 'categories', 'pages', 'brands', 'partners', 'media'].includes(resource)) || (record.id && resource === 'zones'));
+        const canDelete = action === 'edit' && ((record.path && ['products', 'documents', 'categories', 'universes', 'pages', 'brands', 'partners', 'media'].includes(resource)) || (record.id && resource === 'zones'));
         const footer = canDelete
             ? `<div class="admin-editor-utilities admin-field-wide">${resource !== 'partners' && record.path && record.published !== false ? `<a href="${escape(record.path)}" target="_blank" rel="noopener">Voir la page publique</a>` : ''}<button type="button" class="admin-danger" data-delete>${resource === 'partners' ? 'Retirer le partenaire du site' : 'Supprimer'}</button></div>`
             : '';

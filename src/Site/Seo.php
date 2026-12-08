@@ -41,11 +41,12 @@ final class Seo
                 ($category['description'] ?? '') ?: ($category ? 'Consultez les fiches et les références de la spécialité '.$category['name'].' chez '.$site.'.'
                     : $settings['catalog_page_intro']),
             ],
+            'universe' => [$category['name'], ($category['description'] ?? '') ?: 'Découvrez les catégories de '.$category['name'].' chez '.$site.'.'],
             default => ['Page introuvable', 'Retrouvez le catalogue et les coordonnées de '.$site.'.'],
         };
         $heading = $this->plain($heading);
         $description = $this->plain($description) ?: $heading.' · '.$site.'.';
-        $indexable = $status === 200 && ($template !== 'catalog' || $this->indexableCatalog($category, $context['query'], $context['count'], $context['children']));
+        $indexable = $status === 200 && ($template !== 'catalog' || (empty($context['universe_products']) && $this->indexableCatalog($category, $context['query'], $context['count'], $context['children'])));
         $canonical = $indexable ? $this->absolute($request, $this->listingUrl($path, '', $page)) : null;
         $breadcrumbs = $this->breadcrumbs($template, $heading, $context);
         $suffix = $page > 1 ? ' — page '.$page : '';
@@ -117,6 +118,7 @@ final class Seo
     {
         $section = match ($template) {
             'catalog' => !empty($context['category']) ? array_merge([['name' => 'Nos spécialités', 'path' => '/nos-specialites/']], $context['trail']) : [],
+            'universe' => [['name' => 'Nos spécialités', 'path' => '/nos-specialites/']],
             'product' => $context['trail'],
             'project' => [['name' => 'Réalisations', 'path' => '/realisations/']],
             'document' => match ($context['document']['kind']) {

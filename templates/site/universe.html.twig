@@ -1,0 +1,31 @@
+{% extends 'base.html.twig' %}
+{% import 'site/_ui.html.twig' as ui %}
+
+{% block body %}
+    <div class="site-container catalog-page">
+        {{ ui.breadcrumbs(seo.breadcrumbs) }}
+        <section class="catalog-intro" aria-labelledby="universe-title">
+            <div class="catalog-heading">
+                <h1 id="universe-title">{{ category.name }}</h1>
+                {% if category.description %}
+                    <div class="rich-content category-description">{{ category.description|editorial_block }}</div>
+                {% else %}
+                    <p>Découvrez les catégories d’équipements de cet univers.</p>
+                {% endif %}
+            </div>
+        </section>
+        <section class="catalog-results" aria-labelledby="universe-categories-title">
+            <div class="catalog-results-bar">
+                <h2 id="universe-categories-title">Catégories</h2>
+                {% if product_count %}<a class="catalog-clear" href="{{ category.path }}?produits=1">Voir tous les équipements {{ ui.icon('arrow-right') }}</a>{% endif %}
+            </div>
+            {% if children %}
+                <div class="directory-grid directory-grid--categories">
+                    {% for category in children %}{{ include('site/_category-card.html.twig') }}{% endfor %}
+                </div>
+            {% else %}
+                <div class="catalog-empty"><div><p>Aucune catégorie n’est encore proposée dans cet univers.</p>{% if product_count %}<a class="btn shop-outline" href="{{ category.path }}?produits=1">Voir les équipements {{ ui.icon('arrow-right') }}</a>{% else %}<a class="btn shop-outline" href="/contact/">Contacter Relais Médical {{ ui.icon('arrow-right') }}</a>{% endif %}</div></div>
+            {% endif %}
+        </section>
+    </div>
+{% endblock %}

@@ -70,6 +70,12 @@ final class SiteContent
                     $child['image'] = $images[$child['path']] ?? null;
                 }
                 unset($child);
+                if ($item['path'] === '/nos-specialites/') {
+                    $item['children'] = array_map(static fn (array $universe): array => [
+                        'path' => $universe['path'], 'name' => $universe['name'],
+                        'image' => $universe['image']['src'] ?? null, 'children' => [],
+                    ], $this->specialties());
+                }
             }
             unset($item);
         }
@@ -86,18 +92,57 @@ final class SiteContent
     {
         $category = $this->categories()[$path] ?? null;
 
+        foreach ($this->universes() as $universe) {
+            if ($universe['path'] === $path) {
+                $category = $universe;
+                break;
+            }
+        }
+
         return $category && ($category['published'] ?? true) ? $category : null;
     }
 
     public function specialties(): array
     {
-        foreach ($this->menu()['desktop'] as $item) {
+        return array_values(array_filter($this->universes(), static fn (array $item): bool => $item['published'] ?? true));
+    }
+
+    public function universes(): array
+    {
+        $legacy = [];
+        foreach ($this->content['menu']['desktop'] as $index => $item) {
             if ($item['path'] === '/nos-specialites/') {
-                return array_values(array_filter(array_map(fn (array $child): ?array => $this->category($child['path']), $item['children'])));
+                foreach ($item['children'] as $childIndex => $child) {
+                    $legacy[$child['path']] = ['key' => 'menu_'.$index.'_'.$childIndex, 'position' => $childIndex * 10];
+                }
+                break;
             }
         }
+        $settings = $this->settings->values();
+        $universes = [];
+        foreach ($this->categories() as $category) {
+            $old = $legacy[$category['path']] ?? null;
+            if (!($category['is_universe'] ?? ($old !== null))) {
+                continue;
+            }
+            if ($old !== null && !array_key_exists('is_universe', $category)) {
+                $key = $old['key'];
+                $category['name'] = $settings[$key] ?? $category['name'];
+                if (!empty($settings[$key.'_image'])) {
+                    $category['image'] = ['src' => $settings[$key.'_image'], 'alt' => $category['name']];
+                }
+                $category['position'] = $category['position'] ?? $old['position'];
+            }
+            $universes[] = $category;
+        }
+        usort($universes, static fn (array $left, array $right): int => [($left['position'] ?? 0), $left['name']] <=> [($right['position'] ?? 0), $right['name']]);
 
-        return [];
+        return $universes;
+    }
+
+    public function isUniverse(string $path): bool
+    {
+        return in_array($path, array_column($this->universes(), 'path'), true);
     }
 
     public function subcategories(string $path): array

@@ -38,6 +38,7 @@ final class AdminController extends AbstractController
         'pages' => ['save', 'delete'],
         'brands' => ['save', 'delete'],
         'categories' => ['save', 'delete'],
+        'universes' => ['save', 'delete'],
         'partners' => ['save', 'delete'],
         'clients' => ['save', 'zone', 'password', 'archive', 'restore', 'image', 'access'],
         'zones' => ['save', 'delete'],
@@ -162,7 +163,7 @@ final class AdminController extends AbstractController
         ]);
     }
 
-    #[Route('/admin/api/{resource}', name: 'back_office_api', requirements: ['resource' => 'overview|products|categories|documents|pages|site-content|brands|partners|clients|settings|media|quotes|zones|client-image|client-history|orders|stats|admins|activity'], methods: ['GET', 'POST'])]
+    #[Route('/admin/api/{resource}', name: 'back_office_api', requirements: ['resource' => 'overview|products|categories|universes|documents|pages|site-content|brands|partners|clients|settings|media|quotes|zones|client-image|client-history|orders|stats|admins|activity'], methods: ['GET', 'POST'])]
     public function api(Request $request, string $resource): JsonResponse
     {
         $account = $this->accounts->current($request);
@@ -176,7 +177,7 @@ final class AdminController extends AbstractController
                 if (isset($filters['page'], $result['items'])) {
                     $result = $this->paginate($result, $resource, $filters);
                 }
-                if (in_array($resource, ['products', 'categories', 'documents', 'pages', 'brands'], true)) {
+                if (in_array($resource, ['products', 'categories', 'universes', 'documents', 'pages', 'brands'], true)) {
                     $result['items'] = array_map($this->editor->editView(...), $result['items']);
                 }
 
@@ -238,6 +239,7 @@ final class AdminController extends AbstractController
                     },
                     'documents', 'pages', 'brands' => $this->savePublication($resource, $action, $path, $data),
                     'categories' => $action === 'delete' ? $this->editor->deleteCategory($path) : $this->editor->saveCategory($data),
+                    'universes' => $action === 'delete' ? $this->editor->deleteCategory($path, true) : $this->editor->saveCategory($data, true),
                     'partners' => $action === 'delete' ? $this->partners->delete($path) : $this->partners->save($path, $data),
                     'clients' => $this->saveClient($action, $data, $id),
                     'zones' => $action === 'delete' ? $this->zones->delete($id) : $this->zones->save($data),
@@ -298,9 +300,11 @@ final class AdminController extends AbstractController
             'client-history' => $this->clientHistory($filters),
             'zones' => ['items' => $this->zones->all(), 'map_cities' => Zones::MAP_CITIES],
             'categories' => [
-                'items' => array_values($this->site->categories()),
-                'parents' => array_values(array_map(static fn (array $entry): array => ['path' => $entry['path'], 'name' => $entry['name']], $this->site->categories())),
+                'items' => array_values(array_filter($this->site->categories(), fn (array $entry): bool => !$this->site->isUniverse($entry['path']))),
+                'universes' => $this->site->universes(),
+                'legacy_parents' => array_values(array_map(static fn (array $entry): array => ['path' => $entry['path'], 'name' => $entry['name']], $this->site->categories())),
             ],
+            'universes' => ['items' => $this->site->universes()],
             'orders' => ['items' => $this->sales->list(), 'statuses' => Sales::STATUS_LABELS],
             'stats' => $this->statistics->report($filters) + [
                 'currency' => $this->settings->values()['currency'],

@@ -319,6 +319,8 @@ async function checkPagePickers(page) {
     await page.goto(origin + '/admin/#categories');
     const editCategory = page.locator('[data-mode=edit]').first();
     await editCategory.click();
+    const categoryUniverse = dialog.locator('select[name=parent]');
+    if (!await categoryUniverse.inputValue()) await categoryUniverse.selectOption({ index: 1 });
     const category = dialog.locator('[data-media-picker=image]');
     assert.equal(await category.locator('[name=image]').getAttribute('type'), 'hidden');
     await category.getByRole('button', { name: 'Médiathèque' }).click();

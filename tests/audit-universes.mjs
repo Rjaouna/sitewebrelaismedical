@@ -1,0 +1,113 @@
+import assert from 'node:assert/strict';
+import { spawn, spawnSync } from 'node:child_process';
+import { randomBytes } from 'node:crypto';
+import { createRequire } from 'node:module';
+import { mkdtempSync, openSync, closeSync } from 'node:fs';
+import net from 'node:net';
+import path from 'node:path';
+
+const requireTool = createRequire(new URL('../var/typo-tools/package.json', import.meta.url));
+const { chromium } = requireTool('playwright-core');
+const scratch = mkdtempSync(path.resolve('var', 'universe-audit-'));
+const password = randomBytes(18).toString('hex');
+const env = { ...process.env, APP_ENV: 'prod', APP_DEBUG: '0', APP_SECRET: randomBytes(32).toString('hex'), RELAIS_COMMERCE_DB: path.join(scratch, 'catalog.sqlite'), RELAIS_MEDIA_DIR: path.join(scratch, 'media'), TEST_PASSWORD: password };
+const seed = spawnSync('php', ['-d', 'xdebug.mode=off'], { env, encoding: 'utf8', input: `<?php
+require 'vendor/autoload.php';
+$accounts = new App\\Commerce\\Accounts(new App\\Commerce\\Store(getcwd()));
+$accounts->addAdmin('universe-test@example.test', 'Test', getenv('TEST_PASSWORD'));
+` });
+assert.equal(seed.status, 0, seed.stderr);
+const listener = net.createServer();
+await new Promise((resolve) => listener.listen(0, '127.0.0.1', resolve));
+const port = listener.address().port;
+await new Promise((resolve) => listener.close(resolve));
+const origin = `http://127.0.0.1:${port}`;
+const log = openSync(path.join(scratch, 'server.log'), 'a');
+const server = spawn('php', ['-d', 'xdebug.mode=off', '-d', 'variables_order=EGPCS', '-S', `127.0.0.1:${port}`, '-t', 'public'], { env, windowsHide: true, stdio: ['ignore', 'ignore', log] });
+let browser;
+try {
+    for (let n = 0; n < 60; n++) {
+        if (await fetch(origin).then((response) => response.ok).catch(() => false)) break;
+        await new Promise((resolve) => setTimeout(resolve, 200));
+    }
+    browser = await chromium.launch({ executablePath: process.env.RELAIS_TEST_CHROME || 'C:/Program Files/Google/Chrome/Application/chrome.exe', headless: true });
+    const page = await browser.newPage({ viewport: { width: 1440, height: 900 } });
+    const errors = [];
+    page.on('pageerror', (error) => errors.push(error.message));
+    assert.equal((await page.request.get(origin + '/admin/api/universes')).status(), 403);
+    await page.goto(origin + '/compte/?retour=%2Fadmin%2F');
+    await page.locator('input[name=email]').fill('universe-test@example.test');
+    await page.locator('input[name=password]').fill(password);
+    await page.locator('form.account-form button[type=submit]').click();
+    await page.waitForURL(origin + '/admin/');
+    const token = await page.locator('[data-admin]').getAttribute('data-token');
+    const post = (resource, body, csrf = token) => page.evaluate(async ({ resource, body, csrf }) => {
+        const response = await fetch('/admin/api/' + resource, { method: 'POST', headers: { 'Content-Type': 'application/json', 'X-CSRF-Token': csrf }, body: JSON.stringify(body) });
+        return { status: response.status, body: await response.json() };
+    }, { resource, body, csrf });
+    assert.equal((await post('universes', { name: 'Refus', published: true }, 'incorrect')).status, 403);
+    const created = await post('universes', { name: 'Univers test', slug: 'univers-test', position: 1, image: '', published: true });
+    assert.equal(created.status, 200, JSON.stringify(created));
+    const universe = created.body.result;
+    const updated = await post('universes', { path: universe, name: 'Univers test modifié', position: 2, image: 'images/brand-mark.png', published: true });
+    assert.equal(updated.status, 200, JSON.stringify(updated));
+    assert.equal((await post('categories', { name: 'Sans univers', published: true })).status, 422);
+    const cat = await post('categories', { name: 'Catégorie test', slug: 'categorie-test', parent: universe, published: true });
+    assert.equal(cat.status, 200, JSON.stringify(cat));
+    const category = cat.body.result;
+    assert.equal((await post('universes', { action: 'delete', path: universe })).status, 422);
+    const product = await post('products', { name: 'Produit test univers', slug: 'produit-test-univers', published: true, listed: true, availability: 'request', categories: [category] });
+    assert.equal(product.status, 200, JSON.stringify(product));
+    await page.goto(origin + universe);
+    assert.equal(await page.getByRole('heading', { name: 'Univers test modifié' }).count(), 1);
+    assert.equal(await page.locator('.mega-card').filter({ hasText: 'Univers test modifié' }).locator('img').count(), 1);
+    assert.equal(await page.getByRole('heading', { name: 'Catégorie test' }).count(), 1);
+    assert.equal(await page.getByRole('heading', { name: 'Produit test univers' }).count(), 0);
+    await page.getByRole('link', { name: /Catégorie test/ }).click();
+    assert.equal(await page.getByRole('link', { name: /Produit test univers/ }).count(), 1);
+    await page.goto(origin + '/categorie-produit/anesthesie/');
+    assert.equal(await page.getByRole('link', { name: /Voir les équipements/ }).count(), 1);
+    await page.getByRole('link', { name: /Voir les équipements/ }).click();
+    assert.ok(await page.locator('.catalog-card').count() > 0);
+    for (const width of [390, 768, 1440]) {
+        await page.setViewportSize({ width, height: 900 });
+        await page.goto(origin + '/admin/#universes');
+        await page.locator('[data-admin-content][aria-busy=false]').waitFor();
+        assert.ok(await page.getByRole('heading', { name: 'Univers', exact: true }).count());
+        assert.ok(await page.evaluate(() => document.documentElement.scrollWidth <= innerWidth));
+        await page.screenshot({ path: path.join(scratch, `universes-admin-${width}.png`) });
+        await page.locator('[data-admin-create]').click();
+        await page.locator('[data-admin-dialog][open] input[name=name]').waitFor();
+        await page.screenshot({ path: path.join(scratch, `universes-editor-${width}.png`) });
+        await page.keyboard.press('Escape');
+        await page.locator('[data-admin-dialog]').waitFor({ state: 'hidden' });
+        await page.goto(origin + universe);
+        assert.ok(await page.evaluate(() => document.documentElement.scrollWidth <= innerWidth));
+        await page.screenshot({ path: path.join(scratch, `universe-site-${width}.png`) });
+    }
+    await page.goto(origin + '/admin/#categories');
+    await page.locator('[data-admin-content][aria-busy=false]').waitFor();
+    assert.equal((await post('categories', { action: 'delete', path: category })).status, 422);
+    assert.equal((await post('products', { action: 'delete', path: product.body.result })).status, 200);
+    assert.equal((await post('categories', { action: 'delete', path: category })).status, 200);
+    assert.equal((await post('universes', { action: 'delete', path: universe })).status, 200);
+    assert.equal((await page.request.get(origin + universe)).status(), 404);
+    await page.goto(origin + '/admin/#universes');
+    await page.locator('[data-admin-content][aria-busy=false]').waitFor();
+    await page.locator('[data-admin-create]').click();
+    const dialog = page.locator('[data-admin-dialog][open]');
+    await dialog.locator('input[name=name]').fill('Créé depuis le formulaire');
+    const save = page.waitForResponse((response) => response.url().endsWith('/admin/api/universes') && response.request().method() === 'POST');
+    await dialog.getByRole('button', { name: 'Enregistrer' }).click();
+    const saved = await save;
+    assert.equal(saved.status(), 200);
+    const uiUniverse = (await saved.json()).result;
+    await dialog.waitFor({ state: 'hidden' });
+    assert.equal((await post('universes', { action: 'delete', path: uiUniverse })).status, 200);
+    assert.deepEqual(errors, []);
+    console.log('Univers : création, catégories, produits, anciennes données, droits CSRF, suppression et responsive validés.');
+} finally {
+    if (browser) await browser.close();
+    server.kill();
+    closeSync(log);
+}
